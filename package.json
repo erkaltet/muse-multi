@@ -1,0 +1,43 @@
+{
+  "build": {
+    "appId": "id.erkaltet.musemulti",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "package.json"
+    ],
+    "productName": "MuseMulti",
+    "win": {
+      "artifactName": "MuseMulti-portable-${version}.${ext}",
+      "target": [
+        "zip"
+      ],
+      "signAndEditExecutable": false
+    },
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      },
+      {
+        "from": "licenses",
+        "to": "licenses"
+      }
+    ]
+  },
+  "description": "Webview multi-akun Muse dengan sesi terpisah per akun dan satu jaringan bersama (VPN/proxy) untuk semua akun",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^24.13.3"
+  },
+  "main": "src/main.js",
+  "name": "muse-multi-webview",
+  "scripts": {
+    "dist:win": "electron-builder --win zip --x64",
+    "start": "electron .",
+    "test": "node --check src/main.js && node --check src/vpn.js && node --check src/crypto.js && node --check src/config.js && node --check src/autoapprove.js && node --check src/broadcast.js && node --check src/hideemail.js && node --check src/preload.js && node --check src/renderer.js && node test/config.test.js"
+  },
+  "version": "2.2.1"
+}

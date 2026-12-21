@@ -1,0 +1,55 @@
+name: Build Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Package Windows portable zip
+        run: npm run dist:win
+
+      - name: Upload workflow artifact (manual run, no tag)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseMulti-windows
+          path: dist/MuseMulti-portable-*.zip
+          if-no-files-found: error
+
+      - name: Publish zip to GitHub Release (tag build)
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zip = Get-ChildItem dist/MuseMulti-portable-*.zip | Select-Object -First 1
+          if (-not $zip) { throw "Zip hasil build tidak ditemukan di dist/" }
+          gh release view $tag --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo "${{ github.repository }}" --title "MuseMulti $tag" --generate-notes
+          }
+          gh release upload $tag $zip.FullName --repo "${{ github.repository }}" --clobber
