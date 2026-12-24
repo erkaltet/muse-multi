@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,35 +24,42 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: desktop/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Test
         run: npm test
 
       - name: Package Windows portable zip
-        run: npm run dist:win
+        run: npm run package:win
 
       - name: Upload workflow artifact (manual run, no tag)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
           name: MuseMulti-windows
-          path: dist/MuseMulti-portable-*.zip
+          path: desktop/release/MuseMulti-portable-*.zip
           if-no-files-found: error
 
       - name: Publish zip to GitHub Release (tag build)
         if: github.ref_type == 'tag'
         shell: pwsh
+        working-directory: .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
-          $zip = Get-ChildItem dist/MuseMulti-portable-*.zip | Select-Object -First 1
-          if (-not $zip) { throw "Zip hasil build tidak ditemukan di dist/" }
+          $zip = Get-ChildItem desktop/release/MuseMulti-portable-*.zip | Select-Object -First 1
+          if (-not $zip) { throw "Zip hasil build tidak ditemukan di desktop/release/" }
           gh release view $tag --repo "${{ github.repository }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --repo "${{ github.repository }}" --title "MuseMulti $tag" --generate-notes
           }
           gh release upload $tag $zip.FullName --repo "${{ github.repository }}" --clobber
+          $sha = Get-ChildItem desktop/release/MuseMulti-portable-*.zip.sha256.txt | Select-Object -First 1
+          if ($sha) { gh release upload $tag $sha.FullName --repo "${{ github.repository }}" --clobber }
