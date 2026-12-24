@@ -68,6 +68,10 @@ describe("conversation turn is released when its job ends", () => {
     const t2 = await send(conv, "Lượt 2");
     const id2 = t2.json.jobs[0].id as string;
     await rig!.req("POST", `/v1/jobs/${id2}/cancel`, { token: rig!.gen });
+    // Pause the account so t3 stays queued: on a fast machine the scheduler would
+    // otherwise move it to "sending" before the cancel below, which is refused.
+    const accId = h.repo.listAccounts()[0]!.id;
+    h.repo.updateAccount(accId, { state: "paused" });
     const t3 = await send(conv, "Lượt 3");
     expect(t3.status).toBe(202);
     expect(() => h.coord.retryJob(id2)).toThrow(expect.objectContaining({ code: "conversation_busy" }));
@@ -75,6 +79,7 @@ describe("conversation turn is released when its job ends", () => {
     const cancelled3 = await rig!.req("POST", `/v1/jobs/${t3.json.jobs[0].id}/cancel`, { token: rig!.gen });
     expect(cancelled3.status, JSON.stringify(cancelled3.json)).toBe(200);
     expect(h.repo.getJob(t3.json.jobs[0].id)!.state).toBe("cancelled");
+    h.repo.updateAccount(accId, { state: "ready" });
     expect(h.coord.snapshot().busyConversations).toEqual({});
     expect(h.coord.retryJob(id2).state).toBe("queued");
     expect(h.coord.snapshot().busyConversations).toEqual({ [conv]: id2 });
