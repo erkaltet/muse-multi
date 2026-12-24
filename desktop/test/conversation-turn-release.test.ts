@@ -57,6 +57,7 @@ describe("conversation turn is released when its job ends", () => {
 
   it("a turn cancelled while still queued frees the conversation too", async () => {
     const conv = await conversation(10);
+    h.repo.updateAccount(h.repo.listAccounts()[0]!.id, { state: "paused" }); // keep it queued on fast machines
     const t2 = await send(conv, "Lượt 2"); // the scheduler is not run: the job stays queued
     expect(h.repo.getJob(t2.json.jobs[0].id)!.state).toBe("queued");
     await rig!.req("POST", `/v1/jobs/${t2.json.jobs[0].id}/cancel`, { token: rig!.gen });
@@ -88,6 +89,7 @@ describe("conversation turn is released when its job ends", () => {
 
   it("on start, a turn still held by an ended job is freed; one held by an unfinished job is kept", async () => {
     const conv = await conversation(60_000);
+    h.repo.updateAccount(h.repo.listAccounts()[0]!.id, { state: "paused" }); // keep turns queued on fast machines
     const t2 = await send(conv, "Lượt 2");
     const id2 = t2.json.jobs[0].id as string;
     await rig!.req("POST", `/v1/jobs/${id2}/cancel`, { token: rig!.gen });
