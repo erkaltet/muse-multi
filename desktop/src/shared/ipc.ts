@@ -178,7 +178,7 @@ export const COMMANDS = {
   "library.get": z.object({ assetId: id }),
 
   "settings.set": z.object({
-    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail"]),
+    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "overloadRetryMax", "overloadRetryDelaySec"]),
     value: z.union([z.number(), z.boolean(), z.string().max(4000)]),
   }),
   "settings.pickLibraryDir": z.object({}),
@@ -202,6 +202,14 @@ export const COMMANDS = {
   "update.rollback": z.object({ force: z.boolean().optional() }),
   "update.dismissJustUpdated": z.object({}),
   "update.openPage": z.object({}),
+  // MuseMulti v3.1 — manual check of the private erkaltet/muse-multi repo (token in vault, never auto-install),
+  // one-click passphrase-encrypted backup/restore, and the ruler activity log. Passphrase/token travel only
+  // over this IPC from the Settings inputs; main never logs them.
+  "update.checkPrivate": z.object({}),
+  "update.setToken": z.object({ token: z.string().max(512).nullable() }),
+  "backup.export": z.object({ passphrase: z.string().min(1).max(256) }),
+  "backup.restore": z.object({ passphrase: z.string().min(1).max(256) }),
+  "activity.log": z.object({ limit: z.number().int().min(1).max(200).optional() }),
 
   // Agent API (spec §4.8, F12). Keys are shown once in the api.createKey result and never again.
   "api.status": z.object({}),
@@ -327,11 +335,14 @@ export const SETTINGS_VALIDATORS: Record<string, z.ZodTypeAny> = {
   lastRoute: z.string().max(300),
   closeToTrayExplained: z.boolean(),
   extendMaxSteps: z.number().int().min(1).max(60),
-  language: z.enum(["vi", "en", "zh", "ja"]),
+  language: z.enum(["id", "vi", "en", "zh", "ja"]),
   updateCheck: z.boolean(),
   autoApproveGlobal: z.boolean(),
   autoApproveOff: z.string().max(4000),
   hideEmail: z.boolean(),
+  theme: z.enum(["succubus", "light", "system"]),
+  overloadRetryMax: z.number().int().min(0).max(50),
+  overloadRetryDelaySec: z.number().int().min(10).max(3600),
 };
 
 export type CommandResult = { ok: true; data: unknown } | { ok: false; error: string; code?: string };

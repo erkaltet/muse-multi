@@ -280,7 +280,7 @@ export function toolsFor(version: string, scope: ApiScope, staff = true): Record
 
 /**
  * Build 3.0 R3-SKILL.8 / AC-MCP-01: the first sentence stands on its own (≤ 200 characters, names MuseMulti and what it
- * makes); the whole text stays ≤ 2,000 characters. The full how-to lives in the `muse4ai://guide` resource.
+ * makes); the whole text stays ≤ 2,000 characters. The full how-to lives in the `musemulti://guide` resource.
  */
 export const SERVER_INSTRUCTIONS = [
   `${BRAND.name} (${BRAND.tagline}) creates images, short videos and answers with Meta Muse on the user's own Windows PC and Muse accounts.`,
@@ -289,7 +289,7 @@ export const SERVER_INSTRUCTIONS = [
   "Longer video: check the muse.video.extend capability in muse_status, call muse_extend_video with the video's asset_id or its Muse conversation_id (keep outputs[].conversation_id), then muse_get_extend until the chain stops; length per step is not guaranteed.",
   "Questions, research and files: muse_chat returns Muse's answer verbatim plus any files and a conversation_id to continue; the app does not verify content, and jobs on one account share its Muse memory.",
   "Muse employees (persistent identities with their own memory and skills): employee_list, then task_create with the employee's handle and a unique request_id, then task_wait until done, failed or cancelled; one employee runs many tasks at once. Never rerun a failed task without asking.",
-  "Every generation uses the user's Muse usage limit, so do not loop generations. Full guide: resource muse4ai://guide.",
+  "Every generation uses the user's Muse usage limit, so do not loop generations. Full guide: resource musemulti://guide.",
 ].join(" ");
 
 export interface RpcRequest {

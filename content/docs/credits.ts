@@ -19,9 +19,9 @@ export const DOCS_CREDITS: DocArticle[] = [
         zh: "此页面解释项目致谢，而不是连接智能体的说明。",
       },
       {
-        en: `${FACTS.productName} is an independent project by Andrew Babo, not affiliated with or endorsed by Meta.`,
-        vi: `${FACTS.productName} là dự án độc lập của Andrew Babo, không liên kết với Meta và không được Meta bảo chứng.`,
-        zh: `${FACTS.productName} 是 Andrew Babo 的独立项目，与 Meta 无关联，也未获 Meta 背书。`,
+        en: `${FACTS.productName} is an independent project, not affiliated with or endorsed by Meta.`,
+        vi: `${FACTS.productName} là dự án độc lập, không liên kết với Meta và không được Meta bảo chứng.`,
+        zh: `${FACTS.productName} 是独立项目，与 Meta 无关联，也未获 Meta 背书。`,
       },
     ],
     steps: [

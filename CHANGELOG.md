@@ -1,9 +1,19 @@
 # Changelog
 
-All notable changes to MuseMulti, newest first. Downloads and the Vietnamese notes:
-[muse4ai.andrewbabo.com/download](https://muse4ai.andrewbabo.com/download) · [Tiếng Việt](https://muse4ai.andrewbabo.com/vi/download).
+Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo privat:
+[github.com/erkaltet/muse-multi/releases](https://github.com/erkaltet/muse-multi/releases).
 
 <!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->
+
+## 3.1.0 — 2026-12-30
+
+- Bahasa Indonesia is now the main UI language and the dark Succubus theme is the default (Light and Follow Windows are available). The app is rebranded MuseMulti throughout.
+- Automatic new-task retries when Muse reports model_overloaded, Windows auto-start to the tray, one-click encrypted backup and restore, a ruler activity log, image/video thumbnails, and a manual update check against the private repository.
+- Fixed the onboarding Continue button and the account-card VPN indicator. Data, sign-in sessions, employees, tasks and the tunnel stay intact across the update.
+
+## 3.0.0 — 2026-12-24
+
+- MuseMulti: one shared mandatory WARP VPN with a fail-closed leak guard, warga-only auto-approve, broadcast tasks, and a ruler API with a named tunnel.
 
 ## 2.1.1-beta.4 — 2026-12-19
 

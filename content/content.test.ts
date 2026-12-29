@@ -218,14 +218,14 @@ describe("content: agents", () => {
           expect(() => JSON.parse(t), a.slug).not.toThrow();
           break;
         case "toml-codex": {
-          const parsed = parseToml(t) as { mcp_servers: { muse4ai: { url: string; http_headers: Record<string, string> } } };
-          expect(parsed.mcp_servers.muse4ai.url).toBe(FACTS.localMcpUrl);
-          expect(parsed.mcp_servers.muse4ai.http_headers["Authorization"]).toBe(`Bearer ${FACTS.placeholderKey}`);
+          const parsed = parseToml(t) as { mcp_servers: { musemulti: { url: string; http_headers: Record<string, string> } } };
+          expect(parsed.mcp_servers.musemulti.url).toBe(FACTS.localMcpUrl);
+          expect(parsed.mcp_servers.musemulti.http_headers["Authorization"]).toBe(`Bearer ${FACTS.placeholderKey}`);
           break;
         }
         case "yaml-hermes": {
-          const parsed = parseYaml(t) as { mcp_servers: { muse4ai: { url: string; headers: Record<string, string> } } };
-          expect(parsed.mcp_servers.muse4ai.headers["Authorization"]).toBe(`Bearer ${FACTS.placeholderKey}`);
+          const parsed = parseYaml(t) as { mcp_servers: { musemulti: { url: string; headers: Record<string, string> } } };
+          expect(parsed.mcp_servers.musemulti.headers["Authorization"]).toBe(`Bearer ${FACTS.placeholderKey}`);
           break;
         }
         default:

@@ -442,6 +442,12 @@ export interface Settings {
   autoApproveOff: string;
   /** MuseMulti v3 — blur email addresses on muse.ai pages (for screen recording). Default off. */
   hideEmail: boolean;
+  /** MuseMulti v3.1 — UI theme; Gelap Succubus (dark plum + magenta) is the default. */
+  theme: "succubus" | "light" | "system";
+  /** MuseMulti v3.1 — automatic new-task retries when Muse reports model_overloaded (0 = off). */
+  overloadRetryMax: number;
+  /** MuseMulti v3.1 — pause between overload retries, seconds. */
+  overloadRetryDelaySec: number;
 }
 
 export interface EngineStatus {

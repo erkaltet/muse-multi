@@ -31,6 +31,12 @@ describe("AC-I18N-07 number/date/size formatting follows the UI language", () =>
     expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
     expect(formatDateTime(nov2)).toBe("15:40 · 02/11/2026");
   });
+  it("Indonesian: 1.234.567 · 02/11/2026 · 1,5 MB (like Vietnamese)", () => {
+    setLocale("id");
+    expect(formatNumber(1234567)).toBe("1.234.567");
+    expect(formatDate(nov2)).toBe("02/11/2026");
+    expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
+  });
   it("English: 1,234,567 · Nov 2, 2026 · 1.5 MB, 24-hour clock kept", () => {
     setLocale("en");
     expect(formatNumber(1234567)).toBe("1,234,567");
@@ -41,36 +47,37 @@ describe("AC-I18N-07 number/date/size formatting follows the UI language", () =>
   });
 });
 
-describe("AC-I18N-08 English is the default language", () => {
-  it("fresh settings start in English", () => {
-    expect(DEFAULT_LOCALE).toBe("en");
-    expect(defaultSettings("C:/lib").language).toBe("en");
+describe("AC-I18N-08 Bahasa Indonesia is the default language (MuseMulti v3.1)", () => {
+  it("fresh settings start in Bahasa Indonesia", () => {
+    expect(DEFAULT_LOCALE).toBe("id");
+    expect(defaultSettings("C:/lib").language).toBe("id");
   });
-  it("a fresh process (no saved language) translates to English", async () => {
+  it("a fresh process (no saved language) translates to Bahasa Indonesia", async () => {
     vi.resetModules();
     const fresh = await import("../src/shared/i18n");
-    expect(fresh.getLocale()).toBe("en");
-    expect(fresh.t("Hàng chờ")).toBe("Queue");
+    expect(fresh.getLocale()).toBe("id");
+    expect(fresh.t("Hàng chờ")).toBe("Antrean");
   });
   it("R124: an installer-picked language is the first choice only while none is saved", () => {
     expect(resolveStartLocale(undefined, "vi")).toEqual({ locale: "vi", persist: true });
     expect(resolveStartLocale("en", "vi")).toEqual({ locale: "en", persist: false });
     expect(resolveStartLocale("vi", null)).toEqual({ locale: "vi", persist: false });
-    expect(resolveStartLocale(null, "fr")).toEqual({ locale: "en", persist: false });
-    expect(resolveStartLocale(null, null)).toEqual({ locale: "en", persist: false });
+    expect(resolveStartLocale(null, "fr")).toEqual({ locale: "id", persist: false });
+    expect(resolveStartLocale(null, null)).toEqual({ locale: "id", persist: false });
   });
   it("R124: a store upgraded from an older build has no saved language until one is chosen", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "muse-lang-"));
     const { db } = openDatabase(sqlite, path.join(dir, "data", "muse.sqlite"), path.join(dir, "backups"));
     const repo = new Repo(db);
     expect(repo.hasSetting("language")).toBe(false);
-    expect(repo.getSettings(defaultSettings("C:/lib")).language).toBe("en");
+    expect(repo.getSettings(defaultSettings("C:/lib")).language).toBe("id");
     repo.setSetting("language", "vi");
     expect(repo.hasSetting("language")).toBe(true);
     expect(resolveStartLocale(repo.getSettings(defaultSettings("C:/lib")).language, "en")).toEqual({ locale: "vi", persist: false });
     db.close();
   });
-  it("the setting accepts only vi / en", () => {
+  it("the setting accepts id / vi / en / zh / ja only", () => {
+    expect(SETTINGS_VALIDATORS.language.safeParse("id").success).toBe(true);
     expect(SETTINGS_VALIDATORS.language.safeParse("en").success).toBe(true);
     expect(SETTINGS_VALIDATORS.language.safeParse("fr").success).toBe(false);
   });
@@ -129,6 +136,8 @@ describe("AC-I18N-06 API language from Accept-Language", () => {
     expect(acceptLanguageFor("vi")).toBe("vi-VN,vi;q=0.9,en;q=0.8");
     expect(localeFromAcceptLanguage(acceptLanguageFor("zh"))).toBe("zh");
     expect(acceptLanguageFor("ja")).toBe("ja-JP,ja;q=0.9,en;q=0.8");
+    expect(acceptLanguageFor("id")).toBe("id-ID,id;q=0.9,en;q=0.8");
+    expect(localeFromAcceptLanguage("id-ID,id;q=0.9,en;q=0.8")).toBe("id");
     expect(localeFromAcceptLanguage("ja-JP,ja;q=0.9")).toBe("ja");
   });
   it("Build 5.2: the app speaks Chinese and Japanese, and a language the installer saved is honoured", () => {

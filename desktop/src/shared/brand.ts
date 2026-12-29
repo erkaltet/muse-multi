@@ -15,10 +15,8 @@ export const BRAND = {
   id: "musemulti",
   /** Product name as people and agents read it. */
   name: "MuseMulti",
-  /** Sub-title: says what it is and that Muse is the service it drives. */
-  tagline: "Multi-account Muse team — works with Muse",
-  /** Vietnamese form of the tagline, for the About screen. */
-  taglineVi: "Cầu nối AI agent — dùng được với Muse",
+  /** Sub-title (Bahasa Indonesia, the UI's main language): says what it is and that Muse is the service it drives. */
+  tagline: "Tim Muse multi-akun — bekerja dengan Muse",
   /** Folder name holding the store/backups/logs. Keep as-is: renaming strands data. */
   dataDir: "MuseMulti",
 } as const;

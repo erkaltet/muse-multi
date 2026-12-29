@@ -3,12 +3,13 @@
  * the web app or the desktop app, so both packages can read the same content.
  */
 
-export type Locale = "en" | "vi" | "zh" | "ja";
+export type Locale = "id" | "en" | "vi" | "zh" | "ja";
 export const LOCALES: readonly Locale[] = ["en", "vi", "zh", "ja"] as const;
 /** Languages every L value must carry inline; the others may come from the dictionaries in `locales/`. */
 export const SOURCE_LOCALES = ["en", "vi"] as const;
 /** Name of each language in that language, its BCP 47 tag (for `lang`/`hreflang`) and Open Graph locale. */
 export const LOCALE_INFO: Record<Locale, { label: string; short: string; tag: string; og: string }> = {
+  id: { label: "Bahasa Indonesia", short: "ID", tag: "id", og: "id_ID" },
   en: { label: "English", short: "EN", tag: "en", og: "en_US" },
   vi: { label: "Tiếng Việt", short: "VI", tag: "vi", og: "vi_VN" },
   zh: { label: "简体中文", short: "中文", tag: "zh-Hans", og: "zh_CN" },
@@ -24,6 +25,8 @@ export interface L<T = string> {
   zh?: T;
   /** Japanese; same rule with `locales/ja.ts`. */
   ja?: T;
+  /** Bahasa Indonesia (MuseMulti v3.1 UI language); guide copy falls back to English until translated. */
+  id?: T;
 }
 
 export type Slug = string;

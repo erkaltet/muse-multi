@@ -11,13 +11,13 @@ function b64(text: string): string {
   return btoa(text);
 }
 
-/** The "muse4ai" server object inside the agent's JSON config. */
+/** The "musemulti" server object inside the agent's JSON config. */
 export function serverEntry(agent: Agent): Record<string, unknown> | undefined {
   if (!agent.config) return undefined;
   if (agent.config.format !== "json-mcpServers" && agent.config.format !== "json-vscode") return undefined;
   const parsed = JSON.parse(agent.config.text) as Record<string, Record<string, Record<string, unknown>>>;
   const group = agent.config.format === "json-vscode" ? parsed["servers"] : parsed["mcpServers"];
-  return group?.["muse4ai"];
+  return group?.["musemulti"];
 }
 
 export function deeplink(agent: Agent): string | undefined {
@@ -26,11 +26,11 @@ export function deeplink(agent: Agent): string | undefined {
   const json = JSON.stringify(entry);
   switch (agent.deeplink) {
     case "cursor":
-      return `cursor://anysphere.cursor-deeplink/mcp/install?name=muse4ai&config=${encodeURIComponent(b64(json))}`;
+      return `cursor://anysphere.cursor-deeplink/mcp/install?name=musemulti&config=${encodeURIComponent(b64(json))}`;
     case "lmstudio":
-      return `lmstudio://add_mcp?name=muse4ai&config=${encodeURIComponent(b64(json))}`;
+      return `lmstudio://add_mcp?name=musemulti&config=${encodeURIComponent(b64(json))}`;
     case "vscode":
-      return `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "muse4ai", ...entry }))}`;
+      return `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "musemulti", ...entry }))}`;
   }
 }
 

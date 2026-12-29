@@ -1,4 +1,4 @@
-import { CATALOG, CATALOG_JA, CATALOG_ZH } from "./catalog";
+import { CATALOG, CATALOG_ID, CATALOG_JA, CATALOG_ZH } from "./catalog";
 
 // Build 2.0 R120–R122, Build 5.2 — four UI languages (Vietnamese, English, Simplified Chinese, Japanese). Vietnamese is the source language: every UI text is written in Vietnamese
 // in the code and is its own key; `catalog/*` maps it to English. One function serves both kinds of text:
@@ -8,9 +8,10 @@ import { CATALOG, CATALOG_JA, CATALOG_ZH } from "./catalog";
 //                             (text from Muse or the user is never in the catalog and passes through unchanged).
 // Pure TypeScript, no Electron/DOM imports, so main, renderer and tests share it.
 
-export type Locale = "vi" | "en" | "zh" | "ja";
+export type Locale = "id" | "vi" | "en" | "zh" | "ja";
 /** `short` is the label where space is tight (sidebar); `tag` is the BCP 47 tag for `lang` attributes. */
 export const LOCALES: readonly { id: Locale; label: string; short: string; tag: string }[] = [
+  { id: "id", label: "Bahasa Indonesia", short: "ID", tag: "id" },
   { id: "en", label: "English", short: "EN", tag: "en" },
   { id: "vi", label: "Tiếng Việt", short: "VI", tag: "vi" },
   { id: "zh", label: "简体中文", short: "中文", tag: "zh-Hans" },
@@ -19,14 +20,14 @@ export const LOCALES: readonly { id: Locale; label: string; short: string; tag: 
 const LOCALE_IDS: ReadonlySet<unknown> = new Set(LOCALES.map((l) => l.id));
 /** BCP 47 tag of a UI language, for `lang` attributes (it also selects the right CJK glyphs). */
 export const localeTag = (l: Locale): string => LOCALES.find((x) => x.id === l)?.tag ?? l;
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE: Locale = "id";
 /** Catalog keys `"<Vietnamese>@@<context>"` give one Vietnamese word a second English form (e.g. “Tài khoản” is
  * “Account” in a column but “Accounts” in navigation); see tc(). */
 export const CTX = "@@";
 
 /** Catalog for a non-source locale (vi is the source text itself). */
 export function catalogFor(locale: Locale): Catalog {
-  return locale === "zh" ? CATALOG_ZH : locale === "ja" ? CATALOG_JA : CATALOG;
+  return locale === "id" ? CATALOG_ID : locale === "zh" ? CATALOG_ZH : locale === "ja" ? CATALOG_JA : CATALOG;
 }
 
 export type Params = Record<string, string | number | null | undefined>;
@@ -53,7 +54,7 @@ export function setLocale(l: Locale): void {
 
 /**
  * R120/R124 — the language a start uses: the store's saved choice wins; with none saved, a language the installer wrote
- * to the `ui-locale` file becomes the first choice (persist it); otherwise DEFAULT_LOCALE (English), not persisted.
+ * to the `ui-locale` file becomes the first choice (persist it); otherwise DEFAULT_LOCALE (Bahasa Indonesia), not persisted.
  */
 export function resolveStartLocale(stored: unknown, file: unknown): { locale: Locale; persist: boolean } {
   if (isLocale(stored)) return { locale: stored, persist: false };
@@ -68,6 +69,7 @@ export function onLocaleChange(cb: (l: Locale) => void): () => void {
 
 /** Accept-Language for the built-in account browser, so pages it opens follow the UI language. */
 export function acceptLanguageFor(locale: Locale): string {
+  if (locale === "id") return "id-ID,id;q=0.9,en;q=0.8";
   if (locale === "zh") return "zh-CN,zh;q=0.9,en;q=0.8";
   if (locale === "ja") return "ja-JP,ja;q=0.9,en;q=0.8";
   if (locale === "vi") return "vi-VN,vi;q=0.9,en;q=0.8";
@@ -178,7 +180,7 @@ function buildPatterns(): void {
   }
 }
 
-const cache: Record<string, Map<string, string>> = { en: new Map(), zh: new Map(), ja: new Map() };
+const cache: Record<string, Map<string, string>> = { id: new Map(), en: new Map(), zh: new Map(), ja: new Map() };
 const CACHE_MAX = 5000;
 
 function reverse(text: string, depth: number, catalog: Catalog): string | null {

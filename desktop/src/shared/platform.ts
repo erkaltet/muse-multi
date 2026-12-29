@@ -106,3 +106,18 @@ export function appMenuRoles(platform: string): Array<"appMenu" | "editMenu" | "
 export function trayScaleFactor(platform: string): number {
   return platform === "darwin" ? 2 : 1;
 }
+
+// ---------------------------------------------------------------- start with the OS (MuseMulti v3.1)
+
+/**
+ * Electron `app.setLoginItemSettings` for MuseMulti on Windows/macOS: start at login, hidden in the
+ * tray (`--hidden`), under the app's own name. Turning the setting off removes the login item.
+ */
+export function loginItemSettings(on: boolean): { openAtLogin: boolean; args: string[]; name: string } {
+  return { openAtLogin: on, args: ["--hidden"], name: "MuseMulti" };
+}
+
+/** A start the login item (or the Linux autostart entry) asked for: no window, tray only; VPN/tunnel still start. */
+export function startHidden(argv: readonly string[]): boolean {
+  return argv.includes("--hidden");
+}

@@ -20,8 +20,15 @@ import sharedZh from "./zh/shared";
 import staffUiZh from "./zh/staffUi";
 import uiZh from "./zh/ui";
 import updatesZh from "./zh/updates";
+import apiId from "./id/api";
+import employeeId from "./id/employee";
+import mainId from "./id/main";
+import sharedId from "./id/shared";
+import staffUiId from "./id/staffUi";
+import uiId from "./id/ui";
+import updatesId from "./id/updates";
 
-// English, Simplified Chinese and Japanese for every Vietnamese UI text, split by where the text lives (renderer, main
+// English, Bahasa Indonesia, Simplified Chinese and Japanese for every Vietnamese UI text, split by where the text lives (renderer, main
 // process, shared rules, agent API). A key may appear in more than one part only with the same translation
 // (checked by test/i18n-catalog.test.ts).
 export const CATALOG_PARTS: Record<string, Catalog> = { shared, main, api, ui, updates, employee, staffUi };
@@ -55,3 +62,14 @@ export const CATALOG_JA_PARTS: Record<string, Catalog> = {
   staffUi: staffUiJa,
 };
 export const CATALOG_JA: Catalog = Object.assign(Object.create(null) as Catalog, sharedJa, mainJa, apiJa, uiJa, updatesJa, employeeJa, staffUiJa);
+
+export const CATALOG_ID_PARTS: Record<string, Catalog> = {
+  shared: sharedId,
+  main: mainId,
+  api: apiId,
+  ui: uiId,
+  updates: updatesId,
+  employee: employeeId,
+  staffUi: staffUiId,
+};
+export const CATALOG_ID: Catalog = Object.assign(Object.create(null) as Catalog, sharedId, mainId, apiId, uiId, updatesId, employeeId, staffUiId);

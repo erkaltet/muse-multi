@@ -591,6 +591,16 @@ export class EmployeeStore {
     const r = this.db.prepare("INSERT INTO employee_task_events(task_seq,at,kind,data) VALUES(?,?,?,?)").run(taskSeq, at, kind, JSON.stringify(clean));
     return { id: Number(r.lastInsertRowid), taskSeq, at, kind, data: clean };
   }
+  /** MuseMulti v3.1 — the newest overload-retry lines across tasks (a restart reschedules the pending ones). */
+  overloadRetryEvents(limit = 500): TaskEvent[] {
+    return (this.db.prepare("SELECT * FROM employee_task_events WHERE kind='overload_retry' ORDER BY id DESC LIMIT ?").all(limit) as Row[]).map((r) => ({
+      id: Number(r.id),
+      taskSeq: Number(r.task_seq),
+      at: Number(r.at),
+      kind: r.kind as TaskEventKind,
+      data: J<TaskEventData>(r.data, {}),
+    }));
+  }
   /** In the order things happened (AC-TSK-04). */
   listEvents(taskSeq: number): TaskEvent[] {
     return (this.db.prepare("SELECT * FROM employee_task_events WHERE task_seq=? ORDER BY id").all(taskSeq) as Row[]).map((r) => ({

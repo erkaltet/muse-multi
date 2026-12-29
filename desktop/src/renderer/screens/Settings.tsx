@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, Cable, Copy, FileArchive, FolderOpen, Gauge, Info, ListOrdered, MoreHorizontal, Network, Plug, RefreshCw, Shield, SlidersHorizontal, Trash2, Upload, Unlink } from "lucide-react";
+import { Activity, AlertTriangle, Bell, Cable, Copy, FileArchive, FolderOpen, Gauge, Info, ListOrdered, MoreHorizontal, Network, Plug, RefreshCw, Shield, SlidersHorizontal, Trash2, Upload, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BRAND } from "@shared/brand";
 import { formatBytes, formatDateTime, formatLatency, formatNumber } from "@shared/format";
@@ -10,7 +10,7 @@ import type { SecretStore } from "@shared/platform";
 import { Avatar } from "../components/Avatar";
 import { Band } from "../components/EmployeeBits";
 import { Confirm, Menu } from "../components/Overlay";
-import { Button, Empty, IconButton, Pill, SectionTitle, Segmented, Spinner, Switch } from "../components/ui";
+import { Button, Empty, IconButton, Pill, SectionTitle, Segmented, Spinner, Stepper, Switch, TextInput } from "../components/ui";
 import { act, call } from "../lib/api";
 import { IS_LINUX, IS_MAC, IS_WINDOWS } from "../lib/platform";
 import { navigate, useRoute } from "../lib/router";
@@ -20,6 +20,8 @@ import { ApiSettings } from "./SettingsApi";
 import { UpdateCard, useUpdateDot } from "./SettingsUpdate";
 import { RunSettings } from "./Execution";
 import { LanguageSwitch } from "../components/LanguageSwitch";
+import { refreshVpnStatus, useVpnStatus } from "../components/VpnStatus";
+import { ActivityLog } from "./ActivityLog";
 import { MakerCard } from "../components/MakerCredit";
 import { getLocale, t } from "@shared/i18n";
 import { CREDITS, pick } from "@content/index";
@@ -35,6 +37,7 @@ const TABS = [
   { key: "api", label: "API & agent", icon: Plug },
   { key: "security", label: "Bảo mật", icon: Shield },
   { key: "diagnostics", label: "Chẩn đoán", icon: Gauge },
+  { key: "activity", label: "Nhật ký hoạt động", icon: Activity },
   { key: "about", label: "Giới thiệu", icon: Info },
 ];
 
@@ -64,7 +67,7 @@ export function Settings() {
           </ul>
         </nav>
         <div className="scroll-area min-w-0 flex-1">
-          {tab === "proxy" ? <ProxySettings /> : tab === "run" ? <RunSettings /> : tab === "queue" ? <QueueSettings /> : tab === "notifications" ? <NotifySettings /> : tab === "api" ? <ApiSettings /> : tab === "security" ? <SecuritySettings /> : tab === "diagnostics" ? <Diagnostics /> : tab === "about" ? <About /> : <General />}
+          {tab === "proxy" ? <ProxySettings /> : tab === "run" ? <RunSettings /> : tab === "queue" ? <QueueSettings /> : tab === "notifications" ? <NotifySettings /> : tab === "api" ? <ApiSettings /> : tab === "security" ? <SecuritySettings /> : tab === "diagnostics" ? <Diagnostics /> : tab === "activity" ? <ActivityLog /> : tab === "about" ? <About /> : <General />}
         </div>
       </div>
     </div>
@@ -122,6 +125,18 @@ function General() {
         <p className="text-sm text-ink-2">{t("Đổi thư mục chỉ áp dụng cho tệp mới; tệp cũ giữ nguyên chỗ. Còn trống {diskFreeBytes}.", { diskFreeBytes: formatBytes(engine.diskFreeBytes ?? 0) })}</p>
       </Card>
       <Card title={t("Hiển thị")} sub={t("Đang dùng: {effective}", { effective })}>
+        <Row label={t("Giao diện màu")} hint={t("Tối Succubus là mặc định; Theo Windows đổi theo chế độ sáng/tối của Windows.")}>
+          <Segmented
+            label={t("Giao diện màu")}
+            value={s.theme}
+            onChange={(v) => void setSetting("theme", v)}
+            options={[
+              { value: "succubus", label: t("Tối Succubus") },
+              { value: "light", label: t("Sáng") },
+              { value: "system", label: t("Theo Windows") },
+            ]}
+          />
+        </Row>
         <Segmented
           label={t("Chế độ kính")}
           value={chosen}
@@ -140,10 +155,10 @@ function General() {
       </Card>
       <Card title={t("Khởi động")}>
         <Row
-          label={IS_WINDOWS ? t("Mở MuseMulti khi đăng nhập Windows") : t("Mở MuseMulti khi đăng nhập máy")}
+          label={IS_WINDOWS ? t("Tự mở MuseMulti khi đăng nhập Windows, thu nhỏ xuống khay") : t("Mở MuseMulti khi đăng nhập máy")}
           hint={IS_LINUX ? t("Mở ẩn cửa sổ và tiếp tục hàng chờ. Màn hình không có khay hệ thống thì chạy lại muse4ai để hiện cửa sổ.") : IS_MAC ? t("Mở khi anh đăng nhập máy và tiếp tục hàng chờ. Chưa được kiểm trên máy Mac.") : t("Mở thu nhỏ dưới khay, tiếp tục hàng chờ.")}
         >
-          <Switch label={IS_WINDOWS ? t("Mở khi đăng nhập Windows") : t("Mở khi đăng nhập máy")} checked={s.launchAtLogin} onChange={(v) => void setSetting("launchAtLogin", v)} />
+          <Switch label={IS_WINDOWS ? t("Tự mở khi đăng nhập Windows, thu nhỏ xuống khay") : t("Mở khi đăng nhập máy")} checked={s.launchAtLogin} onChange={(v) => void setSetting("launchAtLogin", v)} />
         </Row>
       </Card>
     </>
@@ -163,6 +178,25 @@ function QueueSettings() {
       <Row label={t("Tự thử lại khi lỗi trước lúc gửi")} hint={t("Chỉ thử lại khi chắc chắn Muse chưa nhận lượt — không bao giờ gửi lại mù sau khi đã gửi.")}>
         <Segmented label={t("Số lần thử lại")} value={String(s.preSubmitRetries)} onChange={(v) => void setSetting("preSubmitRetries", Number(v))} options={[{ value: "0", label: t("Không") }, { value: "1", label: t("1 lần") }, { value: "2", label: t("2 lần") }]} />
       </Row>
+      <OverloadNumber
+        label={t("Thử lại khi Muse quá tải (model_overloaded)")}
+        hint={t("Số lần tự giao lại việc mới khi Muse báo quá tải. 0 là tắt.")}
+        keyName="overloadRetryMax"
+        value={s.overloadRetryMax}
+        min={0}
+        max={50}
+        suffix={t("lần")}
+      />
+      <OverloadNumber
+        label={t("Chờ giữa hai lần thử lại khi quá tải")}
+        hint={t("Khoảng nghỉ trước mỗi lần thử lại vì quá tải.")}
+        keyName="overloadRetryDelaySec"
+        value={s.overloadRetryDelaySec}
+        min={10}
+        max={3600}
+        step={10}
+        suffix={t("giây")}
+      />
     </Card>
   );
 }
@@ -228,6 +262,7 @@ function SecuritySettings() {
           </Button>
         </div>
       </Card>
+      <BackupCard />
       <Card title={t("Lưu ý khi dùng Muse qua app")}>
         <p className="text-sm leading-relaxed text-ink-2">{t("MuseMulti điều khiển trang web Muse thay anh — đây không phải cách kết nối chính thức. Muse có thể giới hạn hoặc khoá tài khoản; em dừng ngay khi gặp hạn mức, yêu cầu xác minh hoặc vùng không hỗ trợ và không tìm cách vượt. Nên dùng tài khoản phụ.")}</p>
       </Card>
@@ -333,6 +368,7 @@ function About() {
     <>
       <Card title={BRAND.name} sub={IS_LINUX ? t("Phiên bản {version} · bản Linux thử nghiệm", { version: engine?.version ?? "" }) : IS_MAC ? t("Phiên bản {version} · bản macOS thử nghiệm, chưa ký số", { version: engine?.version ?? "" }) : t("Phiên bản {version} · bản cài thử nghiệm, chưa ký số", { version: engine?.version ?? "" })}>
         <p className="text-sm font-medium text-ink-2">{t("Cầu nối AI agent — dùng được với Muse")}</p>
+        <p className="text-xs text-ink-2">{t("MuseMulti phát hành theo giấy phép MIT.")}</p>
         <p className="text-sm leading-relaxed text-ink-2">
           {IS_LINUX
             ? t("Tạo ảnh và video qua Muse trên Linux: nhiều tài khoản, mỗi tài khoản đi qua proxy của nó, hàng chờ bền vững và thư viện trên máy.")
@@ -375,6 +411,7 @@ function About() {
         </details>
         )}
       </UpdateCard>
+      <PrivateUpdateCard />
       <MakerCard />
       <Card title={t("Mã nguồn mở và ghi công")} sub={t("Danh sách đọc từ cùng nguồn với trang Mã mở trên website.")}>
         {/* Build 3.0 AC-APP-OSS-01: every credit used in the app, from the shared registry (no second hand-written list). */}
@@ -400,12 +437,11 @@ function About() {
 // MuseMulti v3: one shared mandatory VPN (embedded WARP) for every account. No per-account proxy, no direct mode.
 export function ProxySettings({ compact }: { compact?: boolean }) {
   const s = useUi((x) => x.snap?.settings);
-  const [vpn, setVpn] = useState<{ state: string; detail: string; endpoint: string; loc: string; colo: string } | null>(null);
+  const vpn = useVpnStatus();
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
-    const st = await call<typeof vpn>("vpn.status").catch(() => null);
-    if (st) setVpn(st);
+    void refreshVpnStatus();
     const lg = await call<string[]>("vpn.log").catch(() => []);
     setLog(lg ?? []);
   };
@@ -476,5 +512,150 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
         </Card>
       )}
     </>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ v3.1
+/** Number setting saved debounced, like Execution's NumberSetting: typing never spams settings.set. */
+function OverloadNumber({ label, hint, keyName, value, min, max, step = 1, suffix }: { label: string; hint: string; keyName: "overloadRetryMax" | "overloadRetryDelaySec"; value: number; min: number; max: number; step?: number; suffix?: string }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  useEffect(() => {
+    if (v === value || !Number.isInteger(v) || v < min || v > max) return;
+    const timer = setTimeout(() => void act("settings.set", { key: keyName, value: v }), 400);
+    return () => clearTimeout(timer);
+  }, [v, value, keyName, min, max]);
+  return (
+    <Row label={label} hint={hint}>
+      <Stepper label={label} value={v} onChange={setV} min={min} max={max} step={step} suffix={suffix} />
+    </Row>
+  );
+}
+
+/** Encrypted backup export/restore (backup.export / backup.restore). The passphrase is never stored by the UI. */
+function BackupCard() {
+  const [passphrase, setPassphrase] = useState("");
+  const [busy, setBusy] = useState<"export" | "restore" | null>(null);
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const run = async (kind: "export" | "restore") => {
+    if (!passphrase || busy) return;
+    setBusy(kind);
+    const r = await act<{ path?: string; note?: string; restartRequired?: boolean } | null>(kind === "export" ? "backup.export" : "backup.restore", { passphrase });
+    setBusy(null);
+    setConfirmRestore(false);
+    if (r === undefined) return;
+    setPassphrase("");
+    pushToast({ tone: "ok", title: kind === "export" ? t("Đã xuất bản sao lưu") : t("Đã khôi phục từ bản sao lưu"), body: r?.note ?? r?.path }, r?.restartRequired ? 20000 : 6000);
+  };
+  return (
+    <Card title={t("Sao lưu mã hoá")} sub={t("Xuất toàn bộ dữ liệu app thành một tệp mã hoá bằng mật khẩu riêng, hoặc khôi phục từ tệp đó. Mật khẩu không được lưu lại — mất mật khẩu là không mở được bản sao lưu.")}>
+      <div className="flex flex-wrap items-center gap-3">
+        <TextInput
+          type="password"
+          autoComplete="new-password"
+          value={passphrase}
+          onChange={(e) => setPassphrase(e.target.value)}
+          placeholder={t("Mật khẩu sao lưu")}
+          aria-label={t("Mật khẩu sao lưu")}
+          className="min-w-[220px] flex-1"
+        />
+        <Button icon={<FileArchive className="size-4" />} loading={busy === "export"} disabled={!passphrase || !!busy} onClick={() => void run("export")}>
+          {t("Xuất sao lưu")}
+        </Button>
+        <Button variant="secondary" icon={<Upload className="size-4" />} loading={busy === "restore"} disabled={!passphrase || !!busy} onClick={() => setConfirmRestore(true)}>
+          {t("Khôi phục sao lưu")}
+        </Button>
+      </div>
+      <Confirm
+        open={confirmRestore}
+        title={t("Khôi phục từ bản sao lưu?")}
+        body={t("Dữ liệu hiện tại sẽ bị thay bằng dữ liệu trong bản sao lưu. App sẽ hỏi chọn tệp và mở nó bằng mật khẩu anh vừa nhập.")}
+        confirmLabel={t("Khôi phục")}
+        cancelLabel={t("Không")}
+        danger
+        safeFocus
+        busy={busy === "restore"}
+        onCancel={() => setConfirmRestore(false)}
+        onConfirm={() => void run("restore")}
+      />
+    </Card>
+  );
+}
+
+interface PrivateUpdateResult {
+  available?: boolean;
+  updateAvailable?: boolean;
+  latestVersion?: string;
+  version?: string;
+  currentVersion?: string;
+  message?: string;
+  url?: string;
+  htmlUrl?: string;
+}
+
+/** Manual update check against the private GitHub repo (update.checkPrivate); the token is optional and write-only. */
+function PrivateUpdateCard() {
+  const [token, setToken] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<PrivateUpdateResult | null>(null);
+  const saveToken = async () => {
+    setSaving(true);
+    const r = await act("update.setToken", { token });
+    setSaving(false);
+    if (r === undefined) return;
+    setToken("");
+    pushToast({ tone: "ok", title: token ? t("Đã lưu token GitHub") : t("Đã xoá token GitHub") }, 3500);
+  };
+  const check = async () => {
+    setChecking(true);
+    const r = await act<PrivateUpdateResult | null>("update.checkPrivate");
+    setChecking(false);
+    if (r !== undefined) setResult(r ?? {});
+  };
+  const available = !!(result?.available ?? result?.updateAvailable);
+  const latest = result?.latestVersion ?? result?.version;
+  const url = result?.url ?? result?.htmlUrl;
+  return (
+    <Card title={t("Kiểm tra cập nhật (kho riêng)")} sub={t("Kiểm tra bản mới trên kho GitHub riêng của MuseMulti. Token chỉ cần khi kho để riêng tư; token được lưu mã hoá và không hiện lại.")}>
+      <div className="flex flex-wrap items-center gap-3">
+        <TextInput
+          type="password"
+          autoComplete="off"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          placeholder={t("Token GitHub (tuỳ chọn)")}
+          aria-label={t("Token GitHub (tuỳ chọn)")}
+          className="min-w-[220px] flex-1"
+        />
+        <Button variant="secondary" loading={saving} onClick={() => void saveToken()}>
+          {t("Lưu token")}
+        </Button>
+        <Button icon={<RefreshCw className="size-4" />} loading={checking} onClick={() => void check()}>
+          {t("Kiểm tra cập nhật ngay")}
+        </Button>
+      </div>
+      <p className="text-sm text-ink-2">{t("Để trống rồi bấm Lưu token là xoá token đã lưu.")}</p>
+      {result && (
+        <div className="flex flex-col gap-1.5" role="status">
+          {result.message ? (
+            <p className="text-base text-ink">{t(result.message)}</p>
+          ) : available ? (
+            <p className="flex flex-wrap items-center gap-2 text-base text-ink">
+              <Pill tone="accent">{t("Có bản mới")}</Pill>
+              {latest && <span className="font-medium">{latest}</span>}
+            </p>
+          ) : (
+            <p className="text-base text-ink">{t("Bạn đang dùng bản mới nhất")}</p>
+          )}
+          {result.currentVersion && <p className="text-sm text-ink-2">{t("Phiên bản đang dùng: {version}", { version: result.currentVersion })}</p>}
+          {url && (
+            <code className="truncate rounded-[10px] bg-ink/5 px-3 py-2 font-mono text-xs text-ink" data-selectable title={url}>
+              {url}
+            </code>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }

@@ -36,9 +36,9 @@
   --color-neutral-soft: rgb(154 148 138 / 0.16);
   --color-on-ink: #f7f4ee;
   --color-scrim: rgb(26 24 20 / 0.28);
-  /* Maker brand (Andrew Babo logo): bronze ink + gold, used only by the credit line and Settings › About. */
-  --color-brand: #4a2810;
-  --color-brand-gold: #d4922a;
+  /* MuseMulti brand pink, used by the credit line and Settings › About. */
+  --color-brand: #b3125f;
+  --color-brand-gold: #ff2e93;
 
   --radius-lg: 24px;
   --radius-md: 16px;
@@ -149,7 +149,7 @@ html[data-glass="solid"] .canvas-glow {
 html[data-glass="light"] .glass-card {
   background: rgb(255 255 255 / 0.82);
 }
-/* Settings › About maker panel: warm ivory with a faint gold glow behind the logo. */
+/* Settings › About brand panel: soft surface with a faint magenta glow behind the mark. */
 @utility brand-panel {
   background:
     radial-gradient(60% 70% at 50% 42%, color-mix(in oklab, var(--color-brand-gold) 10%, transparent), transparent 70%),
@@ -230,4 +230,77 @@ html:lang(zh-Hans) {
 }
 html:lang(ja) {
   --font-cjk: "Yu Gothic UI", "Meiryo UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP";
+}
+
+/* MuseMulti v3.1 themes. Setting `theme`: "succubus" (default, dark plum + magenta pink),
+   "light" (the tokens above), "system" (App resolves it to one of the two from Windows).
+   App sets html[data-theme]; every color utility reads these variables, so one override
+   block re-skins the whole UI. */
+html[data-theme="succubus"] {
+  --color-canvas: #150a13;
+  --color-canvas-deep: #0d060c;
+  --color-surface: #21101c;
+  --color-ink: #f7eaf2;
+  --color-ink-2: #dcbcd0;
+  --color-ink-3: #bd93ac; /* soft pink-grey, readable on canvas-deep */
+  --color-line: rgb(247 234 242 / 0.09);
+  --color-line-strong: rgb(247 234 242 / 0.17);
+  --color-accent: #ff2e93;
+  --color-accent-soft: rgb(255 46 147 / 0.17);
+  --color-accent-ink: #ff8ac0;
+  --color-ok: #4fce8d;
+  --color-ok-soft: rgb(79 206 141 / 0.16);
+  --color-ok-ink: #82e6ae;
+  --color-attention: #f2b04a;
+  --color-attention-soft: rgb(242 176 74 / 0.17);
+  --color-attention-ink: #ffcf87;
+  --color-danger: #ff6b7a;
+  --color-danger-soft: rgb(255 107 122 / 0.16);
+  --color-danger-ink: #ffa3ad;
+  --color-neutral: #96758a;
+  --color-neutral-soft: rgb(150 117 138 / 0.2);
+  --color-on-ink: #21101c;
+  --color-scrim: rgb(6 2 5 / 0.58);
+  --color-brand: #ffb3d9;
+  --color-brand-gold: #ff2e93;
+  --shadow-float: 0 12px 40px -12px rgb(0 0 0 / 0.55);
+  --shadow-pop: 0 24px 64px -16px rgb(0 0 0 / 0.7);
+  --glass-bg: rgb(38 18 33 / 0.62);
+  --glass-strong-bg: rgb(43 21 38 / 0.86);
+  --glass-border: rgb(255 179 217 / 0.14);
+  --glass-outline: rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+html[data-theme="succubus"][data-glass="solid"] {
+  --glass-bg: #21101c;
+  --glass-strong-bg: #21101c;
+}
+html[data-theme="succubus"][data-glass="light"] .glass-card {
+  background: rgb(38 18 33 / 0.85);
+}
+html[data-theme="succubus"] .canvas-glow {
+  background:
+    radial-gradient(40% 50% at 12% 8%, rgb(255 46 147 / 0.13), transparent 70%),
+    radial-gradient(45% 55% at 88% 18%, rgb(122 31 92 / 0.28), transparent 70%),
+    radial-gradient(50% 60% at 70% 95%, rgb(255 122 184 / 0.1), transparent 70%);
+}
+html[data-theme="succubus"] .brand-panel {
+  background:
+    radial-gradient(60% 70% at 50% 42%, rgb(255 46 147 / 0.16), transparent 70%),
+    linear-gradient(180deg, #2a1424, var(--color-canvas));
+}
+html[data-theme="succubus"] .shimmer-bg {
+  background: linear-gradient(100deg, rgb(255 255 255 / 0) 20%, rgb(255 179 217 / 0.16) 50%, rgb(255 255 255 / 0) 80%), linear-gradient(135deg, #241221, #2e1628 50%, #1d0f1a);
+  background-size: 200% 100%, 100% 100%;
+}
+html[data-theme="succubus"] :focus-visible {
+  box-shadow: 0 0 0 4px rgb(255 46 147 / 0.28);
+}
+html[data-theme="succubus"] .scroll-area {
+  scrollbar-color: rgb(255 179 217 / 0.25) transparent;
+}
+html[data-theme="succubus"] .scroll-area::-webkit-scrollbar-thumb {
+  background: rgb(255 179 217 / 0.22);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }

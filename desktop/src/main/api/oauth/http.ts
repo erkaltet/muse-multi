@@ -8,6 +8,7 @@ import {
   type OAuthScope,
 } from "../../../shared/api/oauth";
 import { tl, type Locale } from "../../../shared/i18n";
+import { BRAND } from "../../../shared/brand";
 import { OAuthError, oauthProblem, type ConsentView, type OAuthService } from "./service";
 
 // The browser half of the authorization server (spec rev 8 R131–R141). Every page here is self-contained:
@@ -77,7 +78,7 @@ const page = (locale: Locale, title: string, body: string, head = ""): string =>
 </style></head><body><main class="card">${body}</main></body></html>`;
 
 const shell = (locale: Locale, title: string, inner: string, head = ""): string =>
-  page(locale, title, `${inner}<div class="foot"><span class="mark">MuseMulti</span> · ${esc(tl(locale, "Made by {name}", { name: "Andrew Babo" }))}</div>`, head);
+  page(locale, title, `${inner}<div class="foot"><span class="mark">MuseMulti</span> · ${esc(BRAND.tagline)}</div>`, head);
 
 function consentHtml(locale: Locale, v: ConsentView, error: string | null, staffTicked = false): string {
   const title = tl(locale, "Kết nối {client} với MuseMulti", { client: v.clientName });

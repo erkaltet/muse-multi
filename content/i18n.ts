@@ -16,6 +16,7 @@ export const hasLocale = (l: OverlayLocale): boolean => Object.keys(OVERLAY[l]).
 /** Picks the string for a locale: inline value, else the registered dictionary, else English. */
 export function pick<T>(value: L<T>, locale: Locale): T {
   if (locale === "en") return value.en;
+  if (locale === "id") return value.id ?? value.en;
   if (locale === "vi") return value.vi;
   const own = value[locale];
   if (own !== undefined) return own;

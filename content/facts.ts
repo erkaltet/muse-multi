@@ -9,8 +9,9 @@ export const FACTS = {
   productName: "MuseMulti",
   productId: "muse4ai",
   tagline: {
-    en: "AI agent bridge — works with Muse",
-    vi: "Cầu nối AI agent — dùng được với Muse",
+    en: "Tim Muse multi-akun — bekerja dengan Muse",
+    vi: "Tim Muse multi-akun — bekerja dengan Muse",
+    id: "Tim Muse multi-akun — bekerja dengan Muse",
   } satisfies L,
   /** Version the guide and screenshots describe. */
   appVersion: "2.0.0-beta.24",

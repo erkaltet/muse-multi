@@ -6,6 +6,7 @@ import { ERROR_HINT } from "@shared/jobMachine";
 import { plainText } from "@shared/markdown";
 import type { Account, Asset, Job, JobKind } from "@shared/types";
 import { ApiSourcePill } from "../components/ApiSource";
+import { MediaThumb } from "../components/MediaThumb";
 import { Avatar } from "../components/Avatar";
 import { Pill, SitePill } from "../components/ui";
 import { useNow } from "../lib/hooks";
@@ -70,7 +71,7 @@ export function QueueTile({ job, className }: { job: JobItem; className?: string
       );
     return (
       <span className={cx(base, "bg-canvas-deep")} data-tile={first.kind}>
-        <img src={thumbUrl(first.id)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+        <MediaThumb assetId={first.id} kind={first.kind} className="size-full object-cover" />
         {first.kind === "video" && (
           <>
             <span className="absolute inset-0 flex items-center justify-center">

@@ -7,6 +7,7 @@ import type { TaskDetail, TaskFileView, TaskTurnView } from "@shared/employee/vi
 import { formatBytes, formatElapsed, formatNumber, formatUntil } from "@shared/format";
 import { getLocale, t } from "@shared/i18n";
 import { Band, LiveNote, TextArea } from "../components/EmployeeBits";
+import { MediaThumb } from "../components/MediaThumb";
 import { Confirm, Drawer } from "../components/Overlay";
 import { Button, Pill, Spinner } from "../components/ui";
 import { act, call } from "../lib/api";
@@ -327,7 +328,19 @@ function TaskFiles({ files }: { files: TaskFileView[] }) {
           const openable = canOpenFile(f.name);
           return (
             <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] bg-surface/70 px-3 py-2 ring-1 ring-line">
-              <FileText className="size-5 shrink-0 text-ink-2" aria-hidden />
+              {f.kind === "image" || f.kind === "video" ? (
+                <button
+                  type="button"
+                  className="shrink-0 overflow-hidden rounded-[8px] ring-1 ring-line"
+                  onClick={() => void act(openable ? "library.open" : "library.reveal", { assetId: f.id })}
+                  aria-label={t("Mở {name}", { name: f.name })}
+                  title={t("Mở {name}", { name: f.name })}
+                >
+                  <MediaThumb assetId={f.id} kind={f.kind} className="h-11 w-16 object-cover" />
+                </button>
+              ) : (
+                <FileText className="size-5 shrink-0 text-ink-2" aria-hidden />
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink" title={f.name} data-selectable>
                   {f.name}

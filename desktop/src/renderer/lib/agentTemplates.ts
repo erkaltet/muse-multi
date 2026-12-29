@@ -26,10 +26,10 @@ export function agentTemplates(base: string, key: string = KEY_PLACEHOLDER): Age
         mcp,
         "",
         t("# Claude Code"),
-        `claude mcp add --transport http muse4ai ${mcp}`,
+        `claude mcp add --transport http ${BRAND.id} ${mcp}`,
         "",
-        t("# Codex CLI (mở Codex rồi chạy: codex mcp login muse4ai)"),
-        `codex mcp add muse4ai --url ${mcp}`,
+        t("# Codex CLI (mở Codex rồi chạy: codex mcp login musemulti)"),
+        `codex mcp add ${BRAND.id} --url ${mcp}`,
         "",
         t("# Cursor, VS Code, Claude Desktop, ChatGPT: dán đúng địa chỉ này, không kèm dòng khoá nào"),
       ].join("\n"),
@@ -38,7 +38,7 @@ export function agentTemplates(base: string, key: string = KEY_PLACEHOLDER): Age
       id: "claude-code",
       label: "Claude Code",
       note: t("Chạy lệnh này trong terminal của máy có Claude Code."),
-      code: `claude mcp add --transport http muse4ai ${mcp} --header "Authorization: Bearer ${key}"`,
+      code: `claude mcp add --transport http ${BRAND.id} ${mcp} --header "Authorization: Bearer ${key}"`,
     },
     {
       id: "cursor",
@@ -49,7 +49,7 @@ export function agentTemplates(base: string, key: string = KEY_PLACEHOLDER): Age
     {
       id: "vscode",
       label: "VS Code",
-      note: t("Dán vào .vscode/mcp.json rồi bấm Start trên dòng muse4ai."),
+      note: t("Dán vào .vscode/mcp.json rồi bấm Start trên dòng musemulti."),
       code: JSON.stringify({ servers: { [BRAND.id]: { type: "http", url: mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2),
     },
     {
@@ -67,10 +67,10 @@ export function agentTemplates(base: string, key: string = KEY_PLACEHOLDER): Age
       label: "Codex CLI",
       note: t("Chạy lệnh dưới (hoặc dán khối TOML vào ~/.codex/config.toml). Codex đọc khoá từ biến môi trường MUSE_API_KEY — đặt biến này trước khi mở Codex."),
       code: [
-        `codex mcp add muse4ai --url ${mcp} --bearer-token-env-var MUSE_API_KEY`,
+        `codex mcp add ${BRAND.id} --url ${mcp} --bearer-token-env-var MUSE_API_KEY`,
         "",
         t("# hoặc trong ~/.codex/config.toml"),
-        "[mcp_servers.muse4ai]",
+        `[mcp_servers.${BRAND.id}]`,
         `url = "${mcp}"`,
         'bearer_token_env_var = "MUSE_API_KEY"',
         "",
@@ -83,7 +83,7 @@ export function agentTemplates(base: string, key: string = KEY_PLACEHOLDER): Age
       label: "Gemini CLI",
       note: t("Chạy lệnh dưới, hoặc dán vào ~/.gemini/settings.json rồi mở lại Gemini CLI (gõ /mcp để kiểm)."),
       code: [
-        `gemini mcp add --transport http --header "Authorization: Bearer ${key}" muse4ai ${mcp}`,
+        `gemini mcp add --transport http --header "Authorization: Bearer ${key}" ${BRAND.id} ${mcp}`,
         "",
         JSON.stringify({ mcpServers: { [BRAND.id]: { httpUrl: mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2),
       ].join("\n"),

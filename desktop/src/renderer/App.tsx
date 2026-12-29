@@ -94,6 +94,25 @@ function useDisplayMode() {
 }
 
 /**
+ * MuseMulti v3.1 theme: the settings snapshot picks Gelap Succubus / Terang / Ikut Windows.
+ * "system" follows the OS colour scheme live; the resolved value lands on html[data-theme]
+ * where styles.css holds both palettes. The picker itself lives in Settings.
+ */
+function useTheme() {
+  const theme = useUi((s) => s.snap?.settings.theme ?? "succubus");
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme = theme === "system" ? (mq.matches ? "succubus" : "light") : theme;
+    };
+    apply();
+    if (theme !== "system") return;
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [theme]);
+}
+
+/**
  * R120: the UI language comes from the settings snapshot. It is applied before children render, and the screen tree is
  * keyed by it so every text (including memoised rows and module-level label tables read at render) switches at once
  * without a restart. Drafts and the open route live in stores, so nothing the user typed is lost.
@@ -112,6 +131,7 @@ function useLanguage(): Locale {
 export function App() {
   useBoot();
   useDisplayMode();
+  useTheme();
   const lang = useLanguage();
   const ready = useUi((s) => s.ready);
   const bootError = useUi((s) => s.bootError);

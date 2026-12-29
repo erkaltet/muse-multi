@@ -5,6 +5,7 @@ import { formatDateTime, formatElapsed, formatTime } from "@shared/format";
 import type { Asset, Attempt, Job } from "@shared/types";
 import { isTaskTurnRequest, taskCodeOfTurnRequest } from "@shared/employee/tasks";
 import { Avatar } from "../components/Avatar";
+import { MediaThumb } from "../components/MediaThumb";
 import { Confirm, Drawer, Menu } from "../components/Overlay";
 import { Button, Pill, Spinner } from "../components/ui";
 import { ApiSourcePill } from "../components/ApiSource";
@@ -12,7 +13,7 @@ import { act, call } from "../lib/api";
 import { focusComposer, setDraft } from "../lib/composer";
 import { navigate } from "../lib/router";
 import { onEntity, pushToast, setState, useUi } from "../lib/store";
-import { cx, jobLabel, JOB_TONE, thumbUrl } from "../lib/ui";
+import { cx, jobLabel, JOB_TONE } from "../lib/ui";
 import { openLightbox, recreate } from "./JobCard";
 import { openChain } from "./Extend";
 import { ChatAnswer, OpenTaskButton } from "./ChatResult";
@@ -273,7 +274,7 @@ export function JobDrawer() {
                 <div className="grid grid-cols-2 gap-2">
                   {data.assets.filter((a) => a.kind !== "file").map((a, _i, media) => (
                     <button key={a.id} type="button" onClick={() => openLightbox(a.id, media.map((x) => x.id))} className="overflow-hidden rounded-[12px] ring-1 ring-line" aria-label={t("Xem lớn")}>
-                      <img src={thumbUrl(a.id)} alt="" className="aspect-[3/2] w-full object-cover" />
+                      <MediaThumb assetId={a.id} kind={a.kind} className="aspect-[3/2] w-full object-cover" />
                     </button>
                   ))}
                 </div>

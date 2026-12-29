@@ -10,7 +10,7 @@ import { SKILL_FILES, zipStore } from "./zip";
 /**
  * The MuseMulti Agent Skill (R3-SKILL). One source for the website download,
  * the app's "Download skill" / "Install for Claude Code" buttons and the MCP
- * resource `muse4ai://guide`, so the three never drift apart.
+ * resource `musemulti://guide`, so the three never drift apart.
  */
 export type SkillFile = (typeof SKILL_FILES)[number];
 
@@ -47,7 +47,7 @@ export function skillBody(): string {
 
 /** MCP resource that carries the skill body (AC-MCP-02). */
 export const GUIDE_RESOURCE = {
-  uri: "muse4ai://guide",
+  uri: "musemulti://guide",
   name: "muse4ai-guide",
   title: "MuseMulti guide for agents",
   description: "How to use the MuseMulti tools well: check status first, unique request_id, waiting, retries and usage limits.",

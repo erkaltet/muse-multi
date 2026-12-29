@@ -10,7 +10,7 @@ import { AddAccountDialog } from "./Accounts";
 import { ProxySettings } from "./Settings";
 import { t } from "@shared/i18n";
 import { LanguageSwitch } from "../components/LanguageSwitch";
-import { isDirectProxy } from "@shared/directConnection";
+import { useVpnStatus, vpnOn } from "../components/VpnStatus";
 
 // S01 — first run: risk note → library folder → proxies → first account (AC-ONB-01/02/03).
 
@@ -18,7 +18,8 @@ const STEPS = ["Lưu ý", "Thư mục", "VPN", "Tài khoản"];
 
 export function Onboarding() {
   const s = useUi((x) => x.snap?.settings);
-  const proxies = useUi((x) => x.snap?.proxies ?? []);
+  // Same shared-VPN status Settings › VPN shows (vpn.status): Continue opens exactly when that screen is green.
+  const vpnReady = vpnOn(useVpnStatus());
   const accounts = useUi((x) => x.snap?.accounts ?? []);
   const [accepted, setAccepted] = useState(s?.riskAccepted ?? false);
   if (!s) return null;
@@ -27,8 +28,6 @@ export function Onboarding() {
     await act("settings.set", { key: "onboardingStep", value: n });
     if (n >= 4) navigate("/studio", { replace: true });
   };
-  // Real proxies only: the opt-in direct connection is not a proxy and is never part of first-run setup.
-  const healthy = proxies.filter((p) => p.health === "healthy" && !isDirectProxy(p)).length;
   return (
     <div className="scroll-area flex h-full justify-center px-8 py-10">
       <div className="w-full max-w-[820px]">
@@ -103,6 +102,7 @@ export function Onboarding() {
               <h2 className="text-lg font-semibold text-ink">{t("VPN chung (WARP)")}</h2>
               <p className="text-base text-ink-2">{t("Mọi tài khoản đi qua một VPN chung duy nhất. VPN chưa xanh thì tài khoản và việc đều dừng, không bao giờ đi mạng trực tiếp.")}</p>
               <ProxySettings compact />
+              {!vpnReady && <p className="text-sm text-ink-2">{t("Nút Tiếp tục mở khi VPN chung ở trên xanh (đang bật). Chưa xanh thì chờ vài giây hoặc bấm “Bật lại VPN” — anh vẫn bấm Bỏ qua được.")}</p>}
               <div className="flex justify-between">
                 <Button variant="ghost" onClick={() => void go(1)}>
                   {t("Quay lại")}
@@ -111,7 +111,7 @@ export function Onboarding() {
                   <Button variant="ghost" onClick={() => void go(3)}>
                     {t("Bỏ qua")}
                   </Button>
-                  <Button variant="primary" disabled={!healthy} onClick={() => void go(3)}>
+                  <Button variant="primary" disabled={!vpnReady} onClick={() => void go(3)}>
                     {t("Tiếp tục")}
                   </Button>
                 </div>

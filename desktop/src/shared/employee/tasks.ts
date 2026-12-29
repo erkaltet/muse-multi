@@ -193,8 +193,10 @@ export type TaskEventKind =
   | "new_conversation"
   | "resumed"
   | "cancelled"
-  | "synced";
-export const TASK_EVENT_KINDS: readonly TaskEventKind[] = ["assigned", "replied", "rerun", "started", "sent", "answered", "failed", "waiting_account", "account_changed", "new_conversation", "resumed", "cancelled", "synced"];
+  | "synced"
+  /** MuseMulti v3.1 — model_overloaded: a new task with the same prompt is scheduled (data carries attempt/max/delay). */
+  | "overload_retry";
+export const TASK_EVENT_KINDS: readonly TaskEventKind[] = ["assigned", "replied", "rerun", "started", "sent", "answered", "failed", "waiting_account", "account_changed", "new_conversation", "resumed", "cancelled", "synced", "overload_retry"];
 
 export interface TaskEventData {
   /** Who asked: the API key's or connected app's name; absent = in the app. */
@@ -208,6 +210,15 @@ export interface TaskEventData {
   files?: number | null;
   /** Files a backup found changed. */
   changed?: number | null;
+  /** MuseMulti v3.1 overload chain: which automatic retry this is (1-based), the cap, and the pause before it. */
+  attempt?: number | null;
+  max?: number | null;
+  delaySec?: number | null;
+  /** When the scheduled retry task is due (ms epoch); a restart reschedules from this. */
+  dueAt?: number | null;
+  /** The task this one retries (on its `assigned` line), and the retry task made from this one (on `overload_retry`). */
+  retryOf?: string | null;
+  retryCode?: string | null;
 }
 
 /** The fixed reason of AC-TSK-06. */
@@ -252,6 +263,9 @@ export function taskEventText(kind: TaskEventKind, d: TaskEventData, locale: Loc
       return tl(locale, "Đã huỷ · {who}", { who });
     case "synced":
       return tl(locale, "Đã sao lưu ({changed} tệp đổi)", { changed: d.changed ?? 0 });
+    case "overload_retry":
+      // Neutral wording (the code Muse reported) plus the chain position; no new catalog key.
+      return `${tl(locale, "Thử lại")} ${d.attempt ?? "?"}/${d.max ?? "?"} · model_overloaded${d.retryCode ? ` · ${d.retryCode}` : ""}`;
   }
 }
 

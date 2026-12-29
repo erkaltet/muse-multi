@@ -194,7 +194,7 @@ describe("MCP guide resource (R3-SKILL.8)", () => {
     expect(SERVER_INSTRUCTIONS).toContain(GUIDE_RESOURCE.uri);
   });
 
-  it("AC-MCP-02: official SDK lists and reads muse4ai://guide (text/markdown = SKILL.md body); tools are unchanged", async () => {
+  it("AC-MCP-02: official SDK lists and reads musemulti://guide (text/markdown = SKILL.md body); tools are unchanged", async () => {
     h = makeHarness();
     await seedAccounts(h, ["Mây"]);
     rig = await makeApi(h);
@@ -203,10 +203,10 @@ describe("MCP guide resource (R3-SKILL.8)", () => {
     await client.connect(transport);
     expect(client.getServerCapabilities()?.resources).toBeDefined();
     const list = await client.listResources();
-    expect(list.resources).toEqual([expect.objectContaining({ uri: "muse4ai://guide", mimeType: "text/markdown" })]);
-    const read = await client.readResource({ uri: "muse4ai://guide" });
+    expect(list.resources).toEqual([expect.objectContaining({ uri: "musemulti://guide", mimeType: "text/markdown" })]);
+    const read = await client.readResource({ uri: "musemulti://guide" });
     expect(read.contents).toHaveLength(1);
-    expect(read.contents[0]).toMatchObject({ uri: "muse4ai://guide", mimeType: "text/markdown" });
+    expect(read.contents[0]).toMatchObject({ uri: "musemulti://guide", mimeType: "text/markdown" });
     const text = (read.contents[0] as { text: string }).text;
     expect(text).toBe(skillBody());
     expect(text.startsWith("# MuseMulti")).toBe(true);
@@ -223,8 +223,8 @@ describe("MCP guide resource (R3-SKILL.8)", () => {
     const hd = (method: string) => ({ "mcp-protocol-version": "2026-07-28", "mcp-method": method });
     const list = await mcpPost(rig, { jsonrpc: "2.0", id: 1, method: "resources/list", params: { _meta: modernMeta() } }, { headers: hd("resources/list") });
     expect(list.status).toBe(200);
-    expect(list.json.result.resources[0].uri).toBe("muse4ai://guide");
-    const read = await mcpPost(rig, { jsonrpc: "2.0", id: 2, method: "resources/read", params: { uri: "muse4ai://guide", _meta: modernMeta() } }, { headers: hd("resources/read") });
+    expect(list.json.result.resources[0].uri).toBe("musemulti://guide");
+    const read = await mcpPost(rig, { jsonrpc: "2.0", id: 2, method: "resources/read", params: { uri: "musemulti://guide", _meta: modernMeta() } }, { headers: hd("resources/read") });
     expect(read.json.result.contents[0].text).toBe(skillBody());
     const bad = await mcpPost(rig, { jsonrpc: "2.0", id: 3, method: "resources/read", params: { uri: "file:///etc/passwd", _meta: modernMeta() } }, { headers: hd("resources/read") });
     expect(bad.json.error.code).toBe(-32002);

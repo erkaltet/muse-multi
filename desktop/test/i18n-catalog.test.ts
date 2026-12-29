@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, CATALOG_JA, CATALOG_JA_PARTS, CATALOG_PARTS, CATALOG_ZH, CATALOG_ZH_PARTS } from "../src/shared/i18n/catalog";
+import { CATALOG, CATALOG_ID, CATALOG_ID_PARTS, CATALOG_JA, CATALOG_JA_PARTS, CATALOG_PARTS, CATALOG_ZH, CATALOG_ZH_PARTS } from "../src/shared/i18n/catalog";
 import { findCallKeys, findTexts } from "./i18nKeys";
 
 // Build 2.0 AC-I18N-03 — every Vietnamese UI text in the source has English, renderer text goes through t(), and the
@@ -66,8 +66,9 @@ describe("AC-I18N-03 translation coverage", () => {
       }
     expect(conflicts).toEqual([]);
   });
-  // Build 5.2 — Simplified Chinese and Japanese: complete, same placeholders, no English plural syntax left.
+  // Build 5.2 / MuseMulti v3.1 — Indonesian, Simplified Chinese and Japanese: complete, same placeholders, no English plural syntax left.
   for (const [name, catalog, parts] of [
+    ["Indonesian", CATALOG_ID, CATALOG_ID_PARTS],
     ["Chinese", CATALOG_ZH, CATALOG_ZH_PARTS],
     ["Japanese", CATALOG_JA, CATALOG_JA_PARTS],
   ] as const) {

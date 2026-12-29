@@ -6,6 +6,9 @@ termasuk generate gambar/video. Satu VPN WARP bersama yang wajib untuk semua aku
 (leak guard fail-closed), auto-approve semua tombol default ON untuk akun warga,
 broadcast tugas ke banyak karyawan.
 
+v3.1: antarmuka Bahasa Indonesia (bahasa utama; Inggris/Vietnam/中文/日本語 tetap bisa dipilih)
+dan tema Gelap Succubus (hitam plum + pink magenta, bawaan), Terang, atau Ikut Windows.
+
 Basis: [Muse4AI](https://github.com/andrew-babo/muse4ai) (MIT, © 2026 Andrew Babo) —
 lisensi di `LICENSE` dan `desktop/LICENSES/muse4ai-MIT.txt`. Repo ini private;
 riwayat v2.2.1 (webview multi-akun) tetap ada di git history dan tag/release lama.

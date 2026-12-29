@@ -1,16 +1,15 @@
-import logoFull from "../assets/brand/andrew-babo-logo.png";
-import logoMark from "../assets/brand/andrew-babo-mark.png";
+import { BRAND } from "@shared/brand";
 import { navigate } from "../lib/router";
 import { cx } from "../lib/ui";
 import { t } from "@shared/i18n";
 
-/** Maker signature. A name, so it reads the same in both UI languages (R123). */
-export const MAKER_NAME = "Andrew Babo";
-export const makerSignature = (): string => t("Made by {name}", { name: MAKER_NAME });
+/** MuseMulti v3.1 — the product's own credit line (no maker signature). */
+export const MAKER_NAME = BRAND.name;
+export const makerSignature = (): string => `${BRAND.name} — ${BRAND.tagline}`;
 
 /**
- * R123 — quiet credit at the foot of the sidebar: the small AB logo plus "Made by Andrew Babo".
- * Collapsed, only the logo stays. Opens Settings › About.
+ * Quiet credit at the foot of the sidebar: a magenta mark plus the product name.
+ * Collapsed, only the mark stays. Opens Settings › About.
  */
 export function SidebarCredit({ collapsed }: { collapsed: boolean }) {
   return (
@@ -25,32 +24,30 @@ export function SidebarCredit({ collapsed }: { collapsed: boolean }) {
         collapsed ? "mx-auto mb-3 size-10 justify-center" : "mx-4 mb-4 gap-2.5 px-2 py-1.5",
       )}
     >
-      <img src={logoMark} alt="" aria-hidden draggable={false} className={cx("w-auto shrink-0 select-none", collapsed ? "h-[18px]" : "h-4")} />
+      <span aria-hidden className="grid size-5 shrink-0 select-none place-items-center rounded-[6px] bg-accent text-[11px] font-bold leading-none text-white">
+        M
+      </span>
       {!collapsed && (
         <span className="truncate text-xs leading-none tracking-[0.01em]">
-          {t("Made by {name}", { name: "" }).trim()} <span className="font-medium text-ink-2 transition-colors group-hover:text-brand">{MAKER_NAME}</span>
+          <span className="font-medium text-ink-2 transition-colors group-hover:text-brand">{BRAND.name}</span>
         </span>
       )}
     </button>
   );
 }
 
-/** R123 — Settings › About: the full Andrew Babo logo on a warm panel. */
+/** Settings › About: the MuseMulti name and tagline on a plum panel, with the small MIT notice. */
 export function MakerCard() {
   return (
     <section data-maker-card className="glass-card mb-4 overflow-hidden rounded-lg">
       {/* Inner layer: the glass-card background (incl. the light-glass override) stays on the frame. */}
       <div className="brand-panel flex flex-col items-center px-6 pb-7 pt-8 text-center">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-3">{t("Thiết kế và phát triển bởi")}</p>
-        <img
-          src={logoFull}
-          alt={MAKER_NAME}
-          draggable={false}
-          width={720}
-          height={426}
-          className="mt-5 h-auto w-[264px] select-none"
-        />
-        <p className="mt-4 text-sm text-ink-3">© 2026 {MAKER_NAME}</p>
+        <span aria-hidden className="grid size-14 select-none place-items-center rounded-[16px] bg-accent text-2xl font-bold leading-none text-white">
+          M
+        </span>
+        <p className="mt-4 text-xl font-semibold tracking-tight text-ink">{BRAND.name}</p>
+        <p className="mt-1 text-sm text-ink-3">{BRAND.tagline}</p>
+        <p className="mt-5 text-xs text-ink-3">Berbasis Muse4AI (MIT) © 2026 Andrew Babo — lisensi lengkap di LICENSE.</p>
       </div>
     </section>
   );

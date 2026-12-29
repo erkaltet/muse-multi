@@ -115,6 +115,25 @@ export class Vault {
     return out;
   }
 
+  /**
+   * MuseMulti v3.1 — every secret that opens here, by ref, for the passphrase-encrypted backup (the
+   * backup file is the only place these leave the machine, and only encrypted). Unreadable entries are
+   * counted, never guessed at.
+   */
+  entries(): { entries: Record<string, string>; skipped: number } {
+    const entries: Record<string, string> = {};
+    let skipped = 0;
+    for (const k of Object.keys(this.data)) {
+      try {
+        const v = this.get(k);
+        if (v !== null) entries[k] = v;
+      } catch {
+        skipped++;
+      }
+    }
+    return { entries, skipped };
+  }
+
   private flush(): void {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = this.file + ".tmp";

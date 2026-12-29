@@ -21,6 +21,7 @@ import {
   type TaskTurn,
 } from "../../shared/employee";
 import type { Account, Asset, AssetKind, JobState } from "../../shared/types";
+import { clampOverloadRetry, isOverloadOutcome, nextOverloadAttempt, type OverloadRetrySettings } from "../../shared/overloadRetry";
 import { CommandError } from "../commandError";
 import type { TaskDetail, TaskFileView, TaskTurnView } from "../../shared/employee/views";
 import type { JobRow } from "../repo";
@@ -52,6 +53,40 @@ export interface TaskHost {
   log(level: "info" | "warn" | "error", scope: string, msg: string, data?: Record<string, unknown>): void;
   /** Runs a function soon, outside the caller's stack (job changes arrive in the middle of the coordinator's work). */
   defer?(fn: () => void): void;
+  /** MuseMulti v3.1 — overload auto-retry settings (default: 10 retries, 120 s apart; max 0 = off). */
+  overloadRetrySettings?(): Partial<OverloadRetrySettings>;
+}
+
+/** MuseMulti v3.1 — one row of the ruler activity log (`activity.log` IPC): who gave what to whom, and how it ended. */
+export interface ActivityEntry {
+  code: string;
+  employeeId: string;
+  employeeName: string;
+  employeeHandle: string;
+  title: string;
+  /** Who gave the task: API key / connected app label, or null = given in the app. `givenBy` mirrors `ownerLabel`. */
+  ownerId: string | null;
+  ownerLabel: string | null;
+  givenBy: string | null;
+  state: TaskState;
+  error: string | null;
+  turnCount: number;
+  createdAt: number;
+  startedAt: number | null;
+  endedAt: number | null;
+  updatedAt: number;
+  /** Position in an overload-retry chain: 0 = original task, 1 = first automatic retry, … */
+  retryAttempt: number;
+  /** Code of the task this one retries, when it is an automatic overload retry. */
+  retryOf: string | null;
+  /** Code of the automatic retry task made from this one, when one was created. */
+  retryCode: string | null;
+  /** Aliases for the activity-log UI: `at`=createdAt, `giver`=ownerLabel or "Dalam app", `employee`=employeeName, `status`=state, `result`=error. */
+  at: number;
+  giver: string;
+  employee: string;
+  status: TaskState;
+  result: string | null;
 }
 
 /** Who gives a task or acts on it: an API key or connected app; null = the person at the app. */
@@ -98,6 +133,8 @@ export class TaskService {
   private awaitingSync = new Map<string, Set<number>>();
   /** Jobs cancelled while their send was in the air: stopped as soon as their state allows it. */
   private cancelLater = new Set<string>();
+  /** MuseMulti v3.1 — pending overload-retry timers by task seq (the schedule itself is persisted as a task event). */
+  private retryTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private kicked = false;
   private pumping = false;
   private again = false;
@@ -200,6 +237,45 @@ export class TaskService {
     return this.store.listTasks({ employeeId, ownerId: viewer.staff ? undefined : viewer.keyId, states: q.states, beforeSeq: before, limit: q.limit });
   }
 
+  /**
+   * MuseMulti v3.1 — ruler activity log: the newest tasks (at most 200) with who gave each one
+   * (`ownerLabel`/`givenBy`, null = in the app), when, to which employee, its title, final state/error
+   * and its place in an overload-retry chain. Read from the task store; nothing new is recorded.
+   */
+  activityLog(limit = 200): ActivityEntry[] {
+    const n = Math.max(1, Math.min(200, Math.floor(limit) || 200));
+    return this.store.listTasks({ limit: n }).map((t) => {
+      const events = this.store.listEvents(t.seq);
+      const assigned = events.find((e) => e.kind === "assigned");
+      const retryMade = [...events].reverse().find((e) => e.kind === "overload_retry" && e.data.retryCode);
+      return {
+        code: t.code,
+        employeeId: t.employeeId,
+        employeeName: t.employeeName,
+        employeeHandle: t.employeeHandle,
+        title: t.title,
+        ownerId: t.ownerId,
+        ownerLabel: t.ownerLabel,
+        givenBy: t.ownerLabel,
+        state: t.state,
+        error: t.error,
+        turnCount: t.turnCount,
+        createdAt: t.createdAt,
+        startedAt: t.startedAt,
+        endedAt: t.endedAt,
+        updatedAt: t.updatedAt,
+        retryAttempt: typeof assigned?.data.attempt === "number" ? assigned.data.attempt : 0,
+        retryOf: assigned?.data.retryOf ?? null,
+        retryCode: retryMade?.data.retryCode ?? null,
+        at: t.createdAt,
+        giver: t.ownerLabel ?? "Dalam app",
+        employee: t.employeeName,
+        status: t.state,
+        result: t.error,
+      };
+    });
+  }
+
   /** The task with what was asked and answered in each turn and its log, oldest first. */
   detail(code: unknown, viewer: Viewer = APP_VIEWER): TaskDetail {
     const task = this.mustSee(code, viewer);
@@ -263,12 +339,12 @@ export class TaskService {
    * AC-TSK-01 — a new task at the end of the employee's queue. With an idempotency key the same request made again
    * returns the task it made the first time; the same key with another request is refused (AC-TSK-07).
    */
-  assign(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; by?: Giver | null; idempotencyKey?: string | null }): Task {
+  assign(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; by?: Giver | null; idempotencyKey?: string | null; retry?: { attempt: number; retryOf: string } }): Task {
     return this.assignOnce(input).task;
   }
 
   /** `assign`, also saying whether the task already existed (the same request made again — AC-TSK-07). */
-  assignOnce(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; by?: Giver | null; idempotencyKey?: string | null }): { task: Task; replayed: boolean } {
+  assignOnce(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; by?: Giver | null; idempotencyKey?: string | null; retry?: { attempt: number; retryOf: string } }): { task: Task; replayed: boolean } {
     const e = this.employees.resolve(input.employee);
     if (!e) throw new CommandError(NO_EMPLOYEE, "not_found");
     const v = validateTaskInput({ prompt: input.prompt, title: input.title });
@@ -292,7 +368,7 @@ export class TaskService {
     const task = this.store.tx(() => {
       const t = this.store.insertTask({ employeeId: e.id, employeeName: e.name, employeeHandle: e.handle, title: v.value.title, prompt: v.value.prompt, autonomous, ownerId: by?.id ?? null, ownerLabel: by?.label ?? null, clientRequestId, fingerprint }, now);
       this.store.insertTurn(t.seq, v.value.prompt, now);
-      this.store.addEvent(t.seq, "assigned", { by: by?.label ?? null }, now);
+      this.store.addEvent(t.seq, "assigned", { by: by?.label ?? null, ...(input.retry ? { attempt: input.retry.attempt, retryOf: input.retry.retryOf } : {}) }, now);
       return this.store.getTask(t.seq)!;
     });
     this.logged(task.seq);
@@ -473,6 +549,7 @@ export class TaskService {
       const turn = this.store.lastTurn(t.seq);
       if (turn?.jobId && this.store.listEvents(t.seq).some((e) => e.kind === "sent" && e.at >= (turn.startedAt ?? 0))) this.sentLogged.add(turn.jobId);
     }
+    this.recoverOverloadRetries();
     this.pump();
   }
 
@@ -483,6 +560,8 @@ export class TaskService {
 
   stop(): void {
     this.stopped = true;
+    for (const timer of this.retryTimers.values()) clearTimeout(timer);
+    this.retryTimers.clear();
     for (const set of this.waiters.values()) for (const done of [...set]) done();
     this.waiters.clear();
   }
@@ -684,7 +763,8 @@ export class TaskService {
         const reason = job.state === "needs_review" ? SENT_NO_RESULT : job.errorMessage || (job.errorClass ? ERROR_LABEL[job.errorClass] : null) || NO_REASON;
         this.store.updateTurn(task.seq, turn.no, { state: "failed", error: reason, endedAt: now });
         this.log(task.seq, "failed", { reason });
-        this.set(task, { state: "failed", error: reason, endedAt: now, note: null, conversationId: job.conversationId ?? task.conversationId });
+        const failedTask = this.set(task, { state: "failed", error: reason, endedAt: now, note: null, conversationId: job.conversationId ?? task.conversationId });
+        this.maybeScheduleOverloadRetry(failedTask, job);
       }
       if (job.submitIntentAt !== null) this.turnOver(task.seq);
       return false;
@@ -714,6 +794,17 @@ export class TaskService {
     const now = this.now();
     const files = this.host.assets(job.id).filter((a) => !a.trashedAt).length;
     this.sentLogged.delete(job.id);
+    // MuseMulti v3.1 — Muse answered with a model_overloaded / service-busy notice and no file: that is
+    // not a finished answer. The task fails with that reason and a new task (same prompt) is scheduled.
+    if (isOverloadOutcome({ state: job.state, errorClass: job.errorClass, errorMessage: job.errorMessage, resultText: job.resultText, fileCount: files, choiceCount: job.choices?.length ?? 0 })) {
+      const reason = (job.resultText ?? "").trim().slice(0, 500) || "model_overloaded";
+      this.store.updateTurn(task.seq, turn.no, { state: "failed", error: reason, endedAt: now });
+      this.log(task.seq, "failed", { reason });
+      const failedTask = this.set(task, { state: "failed", error: reason, note: null, endedAt: now, accountId: job.accountId ?? task.accountId, conversationId: job.conversationId ?? task.conversationId });
+      this.maybeScheduleOverloadRetry(failedTask, job);
+      this.turnOver(task.seq);
+      return;
+    }
     const message = autonomousFollowup({ enabled: !!task.autonomous, count: task.autoReplyCount ?? 0, request: task.prompt, choices: job.choices ?? [], sameConversation: !!job.conversationId && job.accountId === task.accountId });
     this.store.tx(() => {
       this.store.updateTurn(task.seq, turn.no, { state: "done", endedAt: now, error: null });
@@ -729,5 +820,81 @@ export class TaskService {
     if (message) { this.changed(this.store.getTask(task.seq)!); this.turnOver(task.seq); this.kick(); return; }
     this.told(task, this.store.getTask(task.seq)!);
     this.turnOver(task.seq);
+  }
+
+  // ------------------------------------------------------------------ MuseMulti v3.1 overload auto-retry
+
+  /** How many automatic retries this task already was (0 = original), from its `assigned` line. */
+  private retryAttemptOf(seq: number): number {
+    const assigned = this.store.listEvents(seq).find((e) => e.kind === "assigned");
+    return typeof assigned?.data.attempt === "number" ? assigned.data.attempt : 0;
+  }
+
+  /**
+   * A task turn ended showing model_overloaded / service-busy with no result file: schedule a NEW task
+   * with the same prompt/title/giver after the configured pause, at most the configured number of times.
+   * The schedule is written to the task log first (attempt, cap, delay, due time), so a restart can
+   * reschedule it; any other outcome never reaches here and stops the chain.
+   */
+  private maybeScheduleOverloadRetry(task: Task, job: JobRow): void {
+    if (this.stopped) return;
+    const files = this.host.assets(job.id).filter((a) => !a.trashedAt).length;
+    if (!isOverloadOutcome({ state: job.state, errorClass: job.errorClass, errorMessage: job.errorMessage, resultText: job.resultText, fileCount: files, choiceCount: job.choices?.length ?? 0 })) return;
+    const settings = clampOverloadRetry(this.host.overloadRetrySettings?.());
+    const next = nextOverloadAttempt(this.retryAttemptOf(task.seq), settings.max);
+    if (next === null) return;
+    const already = this.store.listEvents(task.seq).filter((e) => e.kind === "overload_retry" && e.data.attempt === next);
+    if (already.some((e) => e.data.retryCode || e.data.reason)) return;
+    const pending = already[already.length - 1];
+    const dueAt = typeof pending?.data.dueAt === "number" ? pending.data.dueAt : this.now() + settings.delaySec * 1000;
+    if (!pending) this.log(task.seq, "overload_retry", { attempt: next, max: settings.max, delaySec: settings.delaySec, dueAt });
+    this.armOverloadRetry(task.seq, next, settings.max, Math.max(0, dueAt - this.now()));
+  }
+
+  private armOverloadRetry(seq: number, attempt: number, max: number, delayMs: number): void {
+    if (this.stopped || this.retryTimers.has(seq)) return;
+    const timer = setTimeout(() => {
+      this.retryTimers.delete(seq);
+      this.createOverloadRetry(seq, attempt, max);
+    }, delayMs);
+    (timer as { unref?: () => void }).unref?.();
+    this.retryTimers.set(seq, timer);
+  }
+
+  /** The pause is over: create the retry as a brand-new task (same prompt/title/autonomous/giver). */
+  private createOverloadRetry(seq: number, attempt: number, max: number): void {
+    if (this.stopped) return;
+    const task = this.store.getTask(seq);
+    if (!task || !TASK_ENDED.has(task.state)) return;
+    if (this.store.listEvents(seq).some((e) => e.kind === "overload_retry" && e.data.attempt === attempt && (e.data.retryCode || e.data.reason))) return;
+    try {
+      const retry = this.assign({
+        employee: task.employeeId,
+        prompt: task.prompt,
+        title: task.title,
+        autonomous: !!task.autonomous,
+        by: task.ownerId ? { id: task.ownerId, label: task.ownerLabel ?? task.ownerId } : null,
+        // One retry per (task, attempt) even if the app died between creating it and logging it.
+        idempotencyKey: `overload-retry:${seq}:${attempt}`,
+        retry: { attempt, retryOf: task.code },
+      });
+      this.log(seq, "overload_retry", { attempt, max, retryCode: retry.code });
+      this.host.log("info", "task", "overload retry created", { from: task.code, to: retry.code, attempt, max });
+    } catch (e) {
+      this.log(seq, "overload_retry", { attempt, max, reason: "retry_failed" });
+      this.host.log("warn", "task", "overload retry could not be created", { code: task.code, attempt, error: String((e as Error)?.message ?? e).slice(0, 300) });
+    }
+  }
+
+  /** After a restart: pending overload retries (scheduled, not yet created) are armed again for their due time. */
+  private recoverOverloadRetries(): void {
+    const latest = new Map<number, TaskEvent>();
+    for (const e of this.store.overloadRetryEvents()) if (!latest.has(e.taskSeq)) latest.set(e.taskSeq, e);
+    for (const e of latest.values()) {
+      if (e.data.retryCode || e.data.reason || typeof e.data.attempt !== "number" || typeof e.data.dueAt !== "number") continue;
+      const task = this.store.getTask(e.taskSeq);
+      if (!task || !TASK_ENDED.has(task.state)) continue;
+      this.armOverloadRetry(e.taskSeq, e.data.attempt, typeof e.data.max === "number" ? e.data.max : e.data.attempt, Math.max(0, e.data.dueAt - this.now()));
+    }
   }
 }

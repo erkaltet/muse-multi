@@ -1,9 +1,9 @@
 {
   "name": "musemulti",
   "productName": "MuseMulti",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
-  "description": "MuseMulti \u2014 multi-account Muse team app for Windows (based on Muse4AI, MIT)",
+  "description": "MuseMulti — aplikasi tim Muse multi-akun untuk Windows (berbasis Muse4AI, MIT)",
   "main": "dist/main/main.cjs",
   "type": "module",
   "scripts": {

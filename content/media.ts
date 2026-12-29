@@ -844,12 +844,12 @@ export const MEDIA: Media[] = [
     "posterBytes": 41128,
     "durationS": 29,
     "prompt": {
-      "en": "28-second 16:9 brand film for MuseMulti, six Muse scenes from one approved camera frame: (1) hook — this film was made 100% by Muse; (2) pain — typing, waiting, downloading one by one; (3) solution — one request to an AI agent, images/video/audio in batches; (4) how — agent asks, MuseMulti runs on your PC, files come back; (5) disclaimer — research and learning project, non-commercial, read Meta terms first, not affiliated with Meta; (6) call to action — visit muse4ai.andrewbabo.com. Vietnamese Southern male narration, on-screen Vietnamese text, no music in the Muse takes.",
-      "vi": "28-second 16:9 brand film for MuseMulti, six Muse scenes from one approved camera frame: (1) hook — this film was made 100% by Muse; (2) pain — typing, waiting, downloading one by one; (3) solution — one request to an AI agent, images/video/audio in batches; (4) how — agent asks, MuseMulti runs on your PC, files come back; (5) disclaimer — research and learning project, non-commercial, read Meta terms first, not affiliated with Meta; (6) call to action — visit muse4ai.andrewbabo.com. Vietnamese Southern male narration, on-screen Vietnamese text, no music in the Muse takes."
+      "en": "28-second 16:9 brand film for MuseMulti, six Muse scenes from one approved camera frame: (1) hook — this film was made 100% by Muse; (2) pain — typing, waiting, downloading one by one; (3) solution — one request to an AI agent, images/video/audio in batches; (4) how — agent asks, MuseMulti runs on your PC, files come back; (5) disclaimer — research and learning project, non-commercial, read Meta terms first, not affiliated with Meta; (6) call to action — visit github.com/erkaltet/muse-multi. Vietnamese Southern male narration, on-screen Vietnamese text, no music in the Muse takes.",
+      "vi": "28-second 16:9 brand film for MuseMulti, six Muse scenes from one approved camera frame: (1) hook — this film was made 100% by Muse; (2) pain — typing, waiting, downloading one by one; (3) solution — one request to an AI agent, images/video/audio in batches; (4) how — agent asks, MuseMulti runs on your PC, files come back; (5) disclaimer — research and learning project, non-commercial, read Meta terms first, not affiliated with Meta; (6) call to action — visit github.com/erkaltet/muse-multi. Vietnamese Southern male narration, on-screen Vietnamese text, no music in the Muse takes."
     },
     "alt": {
-      "en": "MuseMulti brand film: Andrew Babo speaking at a wooden desk with a microphone, metallic Vietnamese titles and three mascots — made by Muse",
-      "vi": "Phim giới thiệu MuseMulti: Andrew Babo nói trước bàn gỗ có micro, chữ tiếng Việt kim loại và ba mascot — Muse làm"
+      "en": "MuseMulti brand film: a presenter speaking at a wooden desk with a microphone, metallic Vietnamese titles and three mascots — made by Muse",
+      "vi": "Phim giới thiệu MuseMulti: người dẫn nói trước bàn gỗ có micro, chữ tiếng Việt kim loại và ba mascot — Muse làm"
     },
     "generatedAt": "2026-12-02T04:41:00Z",
     "account": "test",
@@ -867,12 +867,12 @@ export const MEDIA: Media[] = [
     "posterBytes": 34026,
     "durationS": 33,
     "prompt": {
-      "en": "33-second English introduction film from five new Muse speaking takes using the same approved Andrew Babo camera frame: Meta Muse automation through MuseMulti; repetitive typing, waiting and downloads; AI agent requests and batches; research, learning and non-commercial portfolio purpose; read and comply with Meta terms. Dry native English speech at 1.0x; English typography and mascots composited separately, Lyria music and short r123 SFX added later. Exact source prompts are preserved in source_prompts and the versioned English job.",
-      "vi": "33-second English introduction film from five new Muse speaking takes using the same approved Andrew Babo camera frame: Meta Muse automation through MuseMulti; repetitive typing, waiting and downloads; AI agent requests and batches; research, learning and non-commercial portfolio purpose; read and comply with Meta terms. Dry native English speech at 1.0x; English typography and mascots composited separately, Lyria music and short r123 SFX added later. Exact source prompts are preserved in source_prompts and the versioned English job."
+      "en": "33-second English introduction film from five new Muse speaking takes using the same approved presenter camera frame: Meta Muse automation through MuseMulti; repetitive typing, waiting and downloads; AI agent requests and batches; research, learning and non-commercial portfolio purpose; read and comply with Meta terms. Dry native English speech at 1.0x; English typography and mascots composited separately, Lyria music and short r123 SFX added later. Exact source prompts are preserved in source_prompts and the versioned English job.",
+      "vi": "33-second English introduction film from five new Muse speaking takes using the same approved presenter camera frame: Meta Muse automation through MuseMulti; repetitive typing, waiting and downloads; AI agent requests and batches; research, learning and non-commercial portfolio purpose; read and comply with Meta terms. Dry native English speech at 1.0x; English typography and mascots composited separately, Lyria music and short r123 SFX added later. Exact source prompts are preserved in source_prompts and the versioned English job."
     },
     "alt": {
-      "en": "MuseMulti English film: Andrew Babo at a wooden desk with a microphone, metallic English titles and three mascots",
-      "vi": "Phim tiếng Anh MuseMulti: Andrew Babo trước bàn gỗ có micro, chữ tiếng Anh kim loại và ba mascot"
+      "en": "MuseMulti English film: a presenter at a wooden desk with a microphone, metallic English titles and three mascots",
+      "vi": "Phim tiếng Anh MuseMulti: người dẫn trước bàn gỗ có micro, chữ tiếng Anh kim loại và ba mascot"
     },
     "generatedAt": "2026-12-02T09:41:00Z",
     "account": "test",

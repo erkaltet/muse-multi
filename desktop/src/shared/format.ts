@@ -6,7 +6,8 @@ import { getLocale } from "./i18n";
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const en = () => getLocale() !== "vi";
+/** Indonesian formats numbers/dates like Vietnamese: 1.234.567 · 02/11/2026 · 1,5 MB. */
+const en = () => getLocale() !== "vi" && getLocale() !== "id";
 /** Chinese and Japanese write dates the same way: 2026年11月2日. */
 const zh = () => getLocale() === "zh" || getLocale() === "ja";
 const groupSep = () => (en() ? "," : ".");

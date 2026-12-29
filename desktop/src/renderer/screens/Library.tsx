@@ -6,13 +6,14 @@ import { createPortal } from "react-dom";
 import { formatBytes, formatDateTime, formatElapsed, formatNumber, formatTime } from "@shared/format";
 import type { Asset, Batch, JobKind, Page } from "@shared/types";
 import { Confirm, Menu, useLayer, useOverlayPresence } from "../components/Overlay";
+import { MediaThumb } from "../components/MediaThumb";
 import { Button, Empty, IconButton, SectionTitle, SitePill, Spinner } from "../components/ui";
 import { act, call } from "../lib/api";
 import { useDebounced, useFocusTrap, useHotkey, useWindowWidth } from "../lib/hooks";
 import { IS_WINDOWS } from "../lib/platform";
 import { navigate } from "../lib/router";
 import { onEntity, pushToast, setState, useUi } from "../lib/store";
-import { assetUrl, cx, thumbUrl } from "../lib/ui";
+import { assetUrl, cx } from "../lib/ui";
 import { useAsReference } from "./JobCard";
 import { Lineage, openExtend } from "./Extend";
 import { t } from "@shared/i18n";
@@ -239,7 +240,7 @@ export function Library() {
                             <AlertTriangle className="size-5 text-attention-ink" />{" "}{t("Không tìm thấy file")}
                           </span>
                         ) : (
-                          <img src={thumbUrl(a.id)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                          <MediaThumb assetId={a.id} kind={a.kind} className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                         )}
                       </button>
                       {a.kind === "video" && !a.missing && (

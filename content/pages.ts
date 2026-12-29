@@ -125,11 +125,11 @@ export const STATIC_PAGES: StaticPage[] = [
   {
     id: "about",
     path: "/about",
-    label: { en: "Andrew Babo", vi: "Andrew Babo" },
-    title: { en: "About Andrew Babo — Maker of MuseMulti", vi: "Về Andrew Babo — Người làm MuseMulti" },
+    label: { en: "MuseMulti", vi: "MuseMulti" },
+    title: { en: "About MuseMulti", vi: "Về MuseMulti" },
     description: {
-      en: "MuseMulti is a free, non-commercial portfolio project designed and built by Andrew Babo. Why it exists and how it is made.",
-      vi: "MuseMulti là dự án portfolio miễn phí, phi thương mại do Andrew Babo thiết kế và xây dựng. Vì sao có dự án này và nó được làm thế nào.",
+      en: "MuseMulti is a free, non-commercial project. Why it exists and how it is made.",
+      vi: "MuseMulti là dự án miễn phí, phi thương mại. Vì sao có dự án này và nó được làm thế nào.",
     },
     jsonLd: ["Person", "BreadcrumbList"],
     ogImage: true,

@@ -53,7 +53,7 @@ export function defaultSettings(libraryDir: string): Settings {
     globalConcurrency: DEFAULT_GLOBAL_CONCURRENCY,
     preSubmitRetries: PRE_SUBMIT_RETRY_DELAYS_MS.length,
     notifications: true,
-    launchAtLogin: false,
+    launchAtLogin: true, // MuseMulti v3.1: start with Windows by default (tray), can be turned off in Settings
     displayMode: "auto",
     lastRoute: "/studio",
     closeToTrayExplained: false,
@@ -72,6 +72,9 @@ export function defaultSettings(libraryDir: string): Settings {
     autoApproveGlobal: true,
     autoApproveOff: "",
     hideEmail: false,
+    theme: "succubus",
+    overloadRetryMax: 10,
+    overloadRetryDelaySec: 120,
   };
 }
 

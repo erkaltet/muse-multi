@@ -338,8 +338,8 @@ export const DOCS_SETTINGS: DocArticle[] = [
       {
         title: { en: "Understand the project boundary", vi: "Hiểu ranh giới của dự án", zh: "理解项目边界" },
         body: {
-          en: "The app does not send your jobs, files, keys, or sign-in sessions to Andrew Babo or the MuseMulti website. Its update check only downloads a small public file from the website (you can turn it off in Settings › About). Connecting an agent or enabling a tunnel introduces the separate providers you choose.",
-          vi: "App không gửi công việc, tệp, khoá hoặc phiên đăng nhập của bạn tới Andrew Babo hay website MuseMulti. Việc kiểm tra bản mới chỉ tải một tệp công khai nhỏ từ website (tắt được trong Cài đặt › Giới thiệu). Khi kết nối agent hoặc bật đường hầm, bạn sử dụng thêm các nhà cung cấp riêng do mình chọn.", zh: "应用不会将你的任务、文件、密钥或登录会话发送给 Andrew Babo 或 MuseMulti 网站。其更新检查仅从网站下载一个小的公开文件（你可在“设置 › 关于”中关闭）。连接 Agent 或启用隧道会引入你选择的单独提供商。",
+          en: "The app does not send your jobs, files, keys, or sign-in sessions to anyone or any MuseMulti website. Its update check only downloads a small public file from the website (you can turn it off in Settings › About). Connecting an agent or enabling a tunnel introduces the separate providers you choose.",
+          vi: "App không gửi công việc, tệp, khoá hoặc phiên đăng nhập của bạn tới ai hay website MuseMulti nào. Việc kiểm tra bản mới chỉ tải một tệp công khai nhỏ từ website (tắt được trong Cài đặt › Giới thiệu). Khi kết nối agent hoặc bật đường hầm, bạn sử dụng thêm các nhà cung cấp riêng do mình chọn.", zh: "应用不会将你的任务、文件、密钥或登录会话发送给 Andrew Babo 或 MuseMulti 网站。其更新检查仅从网站下载一个小的公开文件（你可在“设置 › 关于”中关闭）。连接 Agent 或启用隧道会引入你选择的单独提供商。",
         },
       },
       {

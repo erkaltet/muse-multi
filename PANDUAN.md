@@ -1,4 +1,4 @@
-# MuseMulti v3 — panduan pakai singkat
+# MuseMulti v3.1 — panduan pakai singkat
 
 MuseMulti adalah app Windows untuk menjalankan banyak akun Muse sebagai "karyawan"
 (identity, memory, skills per karyawan), diberi tugas lewat UI, MCP, REST, atau CLI.
@@ -13,17 +13,19 @@ ditambah punya kita:
 - **Broadcast**: satu tugas ke banyak karyawan sekaligus (tombol Giao việc → centang broadcast,
   `{nama}` jadi nama tiap karyawan).
 - Hide-email (blur email di halaman Muse), export CSV akun.
+- **Bahasa Indonesia** jadi bahasa utama antarmuka (ganti di pemilih bahasa bila mau).
+- **Tema**: Gelap Succubus (bawaan), Terang, atau Ikut Windows — pilih di Pengaturan.
 - Updater upstream dimatikan: app ini tidak akan tertimpa update Muse4AI.
 - API/tunnel remote default mati sampai kamu menyalakannya di Settings › API & agent.
 
 ## Tes pertama (satu akun warga dulu)
 
-1. Download `MuseMulti-portable-3.0.0.zip` dari Release repo ini, ekstrak, jalankan
+1. Download `MuseMulti-portable-3.1.0.zip` dari Release repo ini, ekstrak, jalankan
    `install.ps1` (klik kanan → Run with PowerShell) atau ikuti `README-install.txt` di dalam zip.
    App belum ditandatangani (unsigned): Windows SmartScreen → **More info → Run anyway**.
-2. Buka MuseMulti. Tunggu **Settings › VPN** hijau ("VPN đang bật" / VPN is on).
-   Kalau merah: klik **Bật lại VPN** (restart), kalau masih gagal **Đăng ký lại VPN**
-   (re-register), lalu **Chép nhật ký VPN** (copy log) dan kirim log-nya untuk didiagnosis.
+2. Buka MuseMulti. Tunggu **Pengaturan › VPN** hijau ("VPN aktif").
+   Kalau merah: klik **Nyalakan ulang VPN**, kalau masih gagal **Daftarkan ulang VPN**,
+   lalu **Salin log VPN** dan kirim log-nya untuk didiagnosis.
    Izinkan MuseMulti/wireproxy di Windows Firewall bila diminta.
 3. **Accounts › Thêm tài khoản**: beri nama `muse2`, login akun warga muse2 saja dulu.
    Jangan login akun utama/tim.

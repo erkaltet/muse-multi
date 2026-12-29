@@ -6,6 +6,9 @@ import "./styles.css";
 
 registerAllLocales();
 
+// MuseMulti v3.1: Gelap Succubus is the default theme; App re-applies the saved choice from the snapshot.
+document.documentElement.dataset.theme = "succubus";
+
 // R120: main passes the saved UI language in the hash so the loading screen already uses it.
 const lang = /(?:^#|&)lang=(\w+)/.exec(location.hash)?.[1];
 if (isLocale(lang)) {

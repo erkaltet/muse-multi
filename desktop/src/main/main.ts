@@ -47,7 +47,9 @@ import { Vault } from "./vault";
 import { directChosen } from "../shared/directConnection";
 import * as vpn from "./vpn";
 import { AutoApproveService } from "./autoApproveService";
-import { appMenuRoles, autostartEntry, LINUX_DESKTOP_FILE, linuxLaunchTarget, secretBackend, secretsEncrypted, trayScaleFactor } from "../shared/platform";
+import { appMenuRoles, autostartEntry, LINUX_DESKTOP_FILE, linuxLaunchTarget, loginItemSettings, secretBackend, secretsEncrypted, startHidden as argvStartHidden, trayScaleFactor } from "../shared/platform";
+import { applyPendingRestore, applyPendingVaultRestore, BackupService } from "./backup";
+import { PrivateUpdateService } from "./privateUpdate";
 import { toastId } from "./toastId";
 import { buildToastXml, launchArgument, resolveNoticeRoute, routeFromActivation, routeFromArgv, runFromActivation, TOAST_ACTIVATOR_CLSID } from "./toast";
 import { parseReducedMotion, parseTransparency } from "./winDisplay";
@@ -185,6 +187,9 @@ async function boot(): Promise<void> {
   }
   // R120: the UI language is a setting in the store, mirrored in a tiny file so dialogs shown before the store opens
   // (corrupt store, failed migration) already use it.
+  // MuseMulti v3.1 — a staged backup restore takes over before anything reads the store or the locale:
+  // the old store/employees are renamed aside (kept), never deleted (main/backup.ts).
+  const pendingRestore = applyPendingRestore({ db: paths.db, employees: paths.employees, roaming: paths.roaming });
   const localeFile = path.join(roaming, "ui-locale");
   let bootFileLocale: string | null = null;
   try {
@@ -204,6 +209,7 @@ async function boot(): Promise<void> {
   // passes -Embedding) is delivered and replayed to handleActivation below (AC-APP-06).
   const activator = process.platform === "win32" ? typeof Notification.handleActivation === "function" && Notification.isSupported() : undefined;
   logger.log("info", "app", "start", { version: app.getVersion(), electron: process.versions.electron, os: process.getSystemVersion(), test: TEST, activator, ...(comLaunch ? { comLaunch } : {}), ...(launchRoute ? { launchRoute } : {}) });
+  if (pendingRestore) logger.log("info", "backup", "restore applied", { keptStore: pendingRestore.keptStore ? path.basename(pendingRestore.keptStore) : null, keptEmployees: pendingRestore.keptEmployees ? path.basename(pendingRestore.keptEmployees) : null });
   // Start-up phases (ms since process start), logged with the first frame so a slow start shows where time went.
   const marks: Record<string, number> = {};
   const mark = (k: string) => void (marks[k] = Math.round(process.uptime() * 1000));
@@ -318,6 +324,8 @@ async function boot(): Promise<void> {
     },
     secretBackend(process.platform, linuxBackend),
   );
+  const restoredVaultEntries = applyPendingVaultRestore(vault);
+  if (restoredVaultEntries) logger.log("info", "backup", "vault entries restored", { count: restoredVaultEntries });
   let reprotected = 0;
   try {
     reprotected = vault.protectPlain();
@@ -683,9 +691,7 @@ async function boot(): Promise<void> {
       updateTray();
     }
   }
-  // Linux: the autostart entry names this copy's folder, so it follows the app when an update is extracted elsewhere.
-  if (process.platform === "linux" && coord.settings().launchAtLogin) setLinuxAutostart(true, logger);
-  const startHidden = process.argv.includes("--hidden");
+  const startHidden = argvStartHidden(process.argv);
   // Show without taking focus (e.g. on a shared machine where other tools are working).
   const startInactive = process.argv.includes("--show-inactive");
 
@@ -901,6 +907,17 @@ async function boot(): Promise<void> {
     }
   }
 
+  /**
+   * MuseMulti v3.1 — start-with-Windows (default on): applied at every start from the setting, and on
+   * every toggle. Windows/macOS use the login item (`--hidden`, tray only); Linux the XDG autostart
+   * entry. Off removes it. A `--hidden` start still builds tray, VPN and tunnel exactly like a normal
+   * start — only the window stays hidden until the tray/second instance shows it.
+   */
+  function applyLaunchAtLogin(on: boolean): void {
+    if (process.platform === "linux") setLinuxAutostart(on, logger);
+    else if (!TEST) app.setLoginItemSettings(loginItemSettings(on));
+  }
+
   const shellOps: ShellOps = {
     minimize: () => mainWindow?.minimize(),
     toggleMaximize: () => (mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize()),
@@ -922,9 +939,11 @@ async function boot(): Promise<void> {
               ? [{ name: "Tệp đính kèm", extensions: ["csv", "txt", "md", "json", "pdf", "png", "jpg", "jpeg", "webp", "mp4"] }]
               : kind === "employee"
                 ? [{ name: "Gói nhân viên", extensions: ["zip"] }]
+                : kind === "backup"
+                  ? [{ name: "Backup MuseMulti", extensions: ["musemulti-backup"] }]
                 : [{ name: "Danh sách proxy", extensions: ["txt", "csv"] }];
       // Test mode: E2E scripts cannot drive the native dialog, so they name the employee package up front.
-      if (TEST && kind === "employee" && process.env.MUSE4AI_TEST_OPEN_FILE) return process.env.MUSE4AI_TEST_OPEN_FILE;
+      if (TEST && (kind === "employee" || kind === "backup") && process.env.MUSE4AI_TEST_OPEN_FILE) return process.env.MUSE4AI_TEST_OPEN_FILE;
       const r = await dialog.showOpenDialog(mainWindow!, { properties: ["openFile"], filters });
       return r.canceled ? null : r.filePaths[0] ?? null;
     },
@@ -946,10 +965,7 @@ async function boot(): Promise<void> {
     openPath: (p) => shell.openPath(p),
     showItemInFolder: (p) => shell.showItemInFolder(p),
     copyFile,
-    setLoginItem: (on) => {
-      if (process.platform === "linux") setLinuxAutostart(on, logger);
-      else if (!TEST) app.setLoginItemSettings({ openAtLogin: on, args: ["--hidden"], name: "MuseMulti" });
-    },
+    setLoginItem: (on) => applyLaunchAtLogin(on),
     dataDir: () => paths.roaming,
     previewStart: (id) => (TEST ? emit("preview", { accountId: id, dataUrl: "" }) : accounts.startPreview(id)),
     previewStop: (id) => (TEST ? undefined : accounts.stopPreview(id)),
@@ -1068,6 +1084,22 @@ async function boot(): Promise<void> {
     updater.schedule();
     logger.log("info", "app", "after first frame", { via, ms: Date.now() - t0 });
   };
+  // MuseMulti v3.1 — the login item follows the stored setting from this start on (default on, tray).
+  applyLaunchAtLogin(coord.settings().launchAtLogin);
+  const backup = new BackupService({
+    db: repo.db,
+    dbPath: paths.db,
+    employeesDir: paths.employees,
+    roamingDir: paths.roaming,
+    vault,
+    settings: () => coord.settings(),
+    appVersion: app.getVersion(),
+    sqlite,
+    saveFileDialog: (name, ext) => shellOps.saveFileDialog(name, ext),
+    openFileDialog: () => shellOps.openFileDialog("backup"),
+    log: (l, scope, m, d) => logger.log(l, scope, m, d),
+  });
+  const privateUpdate = new PrivateUpdateService(vault, app.getVersion(), (url, init) => net.fetch(url, init));
   const dispatcher = new IpcDispatcher(coord, services, shellOps, {
     testMode: TEST,
     log: (l, s, m, d) => logger.log(l, s, m, d),
@@ -1076,6 +1108,8 @@ async function boot(): Promise<void> {
     onFirstFrame: () => setImmediate(() => afterFirstFrame("first frame")),
     updater,
     staff,
+    backup,
+    privateUpdate,
   });
 
   // Windows without a working COM activator relaunches the exe with the toast's launch argument; the

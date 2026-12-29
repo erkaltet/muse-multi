@@ -244,8 +244,8 @@ describe("public issue #10 — @modelcontextprotocol/client 2.x on the 2026-07-2
     const tools = await client2.listTools();
     expect(tools.tools.map((t) => t.name).sort()).toEqual(["muse_cancel_job", "muse_chat", "muse_delete_output", "muse_extend_video", "muse_generate", "muse_get_extend", "muse_get_job", "muse_list_jobs", "muse_status"]);
     const resources = await client2.listResources();
-    expect(resources.resources.map((r) => r.uri)).toEqual(["muse4ai://guide"]);
-    const guide = await client2.readResource({ uri: "muse4ai://guide" });
+    expect(resources.resources.map((r) => r.uri)).toEqual(["musemulti://guide"]);
+    const guide = await client2.readResource({ uri: "musemulti://guide" });
     expect((guide.contents[0] as { text?: string }).text?.length ?? 0).toBeGreaterThan(200);
     const st = await client2.callTool({ name: "muse_status", arguments: {} });
     expect(st.isError).toBeFalsy();

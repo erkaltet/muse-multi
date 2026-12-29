@@ -16,6 +16,8 @@ import { SKILL_SOURCES, SKILL_ZIP_NAME, skillZip } from "@content/skill";
 import { installSkill, SkillInstallError, skillTargetInfo } from "./skillInstall";
 import { UpdateError, type Updater } from "./updater";
 import { StaffIpc } from "./employee/ipc";
+import type { BackupService } from "./backup";
+import type { PrivateUpdateService } from "./privateUpdate";
 import type { Staff } from "./employee/wire";
 
 // Command dispatcher: schema-validated input → coordinator/services (AC-SEC-02). Unknown commands are rejected.
@@ -26,8 +28,8 @@ export interface ShellOps {
   closeWindow(): void;
   quit(force: boolean): { needsConfirm: boolean; running: number };
   quitInfo(): { running: number };
-  openFileDialog(kind: "batch" | "image" | "proxy" | "chat" | "employee"): Promise<string | null>;
-  saveFileDialog(defaultName: string, ext: "csv" | "zip"): Promise<string | null>;
+  openFileDialog(kind: "batch" | "image" | "proxy" | "chat" | "employee" | "backup"): Promise<string | null>;
+  saveFileDialog(defaultName: string, ext: "csv" | "zip" | "musemulti-backup"): Promise<string | null>;
   pickDirectory(): Promise<string | null>;
   openPath(p: string): Promise<string>;
   showItemInFolder(p: string): void;
@@ -86,6 +88,9 @@ export class IpcDispatcher {
       updater?: Updater;
       /** Build 4.0 — employees and their tasks (the same services the agent API uses). */
       staff?: Staff | null;
+      /** MuseMulti v3.1 — encrypted backup/restore and the private-repo update check. */
+      backup?: BackupService;
+      privateUpdate?: PrivateUpdateService;
     },
   ) {
     this.staffIpc = opts.staff ? new StaffIpc(opts.staff, sh) : null;
@@ -491,6 +496,23 @@ export class IpcDispatcher {
       case "engine.clearUiChanged":
         c.clearUiChanged(undefined, a.site as Site | undefined);
         return null;
+
+      // ---------- MuseMulti v3.1 backup / activity / private update
+      case "backup.export":
+        if (!this.opts.backup) throw new CommandError("Backup belum siap", "unavailable");
+        return this.opts.backup.export(String(a.passphrase));
+      case "backup.restore":
+        if (!this.opts.backup) throw new CommandError("Backup belum siap", "unavailable");
+        return this.opts.backup.restore(String(a.passphrase));
+      case "activity.log":
+        if (!this.opts.staff) throw new CommandError("Nhân viên chưa sẵn sàng", "unavailable");
+        return this.opts.staff.tasks.activityLog(a.limit === undefined ? 200 : Number(a.limit));
+      case "update.checkPrivate":
+        if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
+        return this.opts.privateUpdate.check();
+      case "update.setToken":
+        if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
+        return this.opts.privateUpdate.setToken((a.token as string | null) ?? null);
 
       // ---------- agent API (§4.8)
       case "api.status":

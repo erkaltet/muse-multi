@@ -2,20 +2,20 @@ import type { Author, Release } from "./types";
 
 /**
  * Public origin used for canonical, hreflang, sitemap, og:image and the app's update manifest (R3-WEB.2, AC-WEB-01).
- * The custom domain is the primary address; muse4ai.lovable.app answers with a 302 to it (measured 06/11/2026).
+ * MuseMulti v3.1: the project lives on GitHub; there is no separate website domain.
  */
-export const SITE_URL = "https://muse4ai.andrewbabo.com";
+export const SITE_URL = "https://github.com/erkaltet/muse-multi";
 
 /**
  * The public source repository (MIT). One entry so the site, the guide and the
  * machine mirrors can never point at different addresses.
  */
 export const REPO = {
-  owner: "andrew-babo",
-  name: "muse4ai",
-  url: "https://github.com/andrew-babo/muse4ai",
-  cloneUrl: "https://github.com/andrew-babo/muse4ai.git",
-  issuesUrl: "https://github.com/andrew-babo/muse4ai/issues",
+  owner: "erkaltet",
+  name: "muse-multi",
+  url: "https://github.com/erkaltet/muse-multi",
+  cloneUrl: "https://github.com/erkaltet/muse-multi.git",
+  issuesUrl: "https://github.com/erkaltet/muse-multi/issues",
   license: "MIT",
   language: "TypeScript",
   /** Top-level folders a reader can open straight away. */
@@ -24,14 +24,52 @@ export const REPO = {
 
 
 export const AUTHOR: Author = {
-  name: "Andrew Babo",
+  name: "MuseMulti",
   bio: null,
-  // Only profiles Andrew provides and that are live (R3-AUTHOR.2).
+  // Only profiles the owner provides and that are live (R3-AUTHOR.2).
   sameAs: [],
 };
 
 /** Newest first. `url = null` keeps the download page in "private beta" mode. */
 export const RELEASES: Release[] = [
+{
+  "version": "3.1.0",
+  "date": "2026-12-30",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "Bahasa Indonesia is now the main UI language and the dark Succubus theme is the default (Light and Follow Windows are available). The app is rebranded MuseMulti throughout.",
+      "vi": "Bahasa Indonesia là ngôn ngữ giao diện chính và giao diện tối Succubus là mặc định (có Sáng và Theo Windows). App mang tên MuseMulti ở mọi nơi.",
+      "id": "Bahasa Indonesia jadi bahasa utama antarmuka dan tema Gelap Succubus jadi bawaan (Terang dan Ikut Windows tersedia). App bernama MuseMulti di semua permukaan."
+    },
+    {
+      "en": "Automatic new-task retries when Muse reports model_overloaded, Windows auto-start to the tray, one-click encrypted backup and restore, a ruler activity log, image/video thumbnails, and a manual update check against the private repository.",
+      "vi": "Tự giao lại việc mới khi Muse báo model_overloaded, tự mở cùng Windows thu nhỏ xuống khay, sao lưu mã hoá một chạm và khôi phục, nhật ký hoạt động, ảnh thu nhỏ hình/video, kiểm tra cập nhật thủ công trên kho riêng.",
+      "id": "Retry otomatis tugas baru saat Muse melaporkan model_overloaded, auto-start Windows ke tray, backup terenkripsi satu klik + restore, log aktivitas ruler, thumbnail gambar/video, dan cek update manual repo privat."
+    },
+    {
+      "en": "Fixed the onboarding Continue button and the account-card VPN indicator. Data, sign-in sessions, employees, tasks and the tunnel stay intact across the update.",
+      "vi": "Sửa nút Tiếp tục khi khởi tạo và chỉ báo VPN trên thẻ tài khoản. Dữ liệu, phiên đăng nhập, nhân viên, việc và đường hầm giữ nguyên sau cập nhật.",
+      "id": "Perbaikan tombol Lanjut onboarding dan indikator VPN kartu akun. Data, sesi login, karyawan, tugas, dan tunnel tetap utuh setelah update."
+    }
+  ]
+},
+{
+  "version": "3.0.0",
+  "date": "2026-12-24",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "MuseMulti: one shared mandatory WARP VPN with a fail-closed leak guard, warga-only auto-approve, broadcast tasks, and a ruler API with a named tunnel.",
+      "vi": "MuseMulti: một VPN WARP chung bắt buộc với chống rò rỉ fail-closed, tự duyệt cho warga, giao việc broadcast, API ruler với đường hầm riêng.",
+      "id": "MuseMulti: satu VPN WARP bersama wajib dengan leak guard fail-closed, auto-approve khusus warga, broadcast tugas, dan API ruler dengan named tunnel."
+    }
+  ]
+},
 {
   "version": "2.1.1-beta.4",
   "date": "2026-12-19",

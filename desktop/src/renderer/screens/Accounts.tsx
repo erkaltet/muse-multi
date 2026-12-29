@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CAPABILITY_LABEL } from "@shared/capabilities";
 import { QUOTA_TIER_CHIP, quotaView } from "@shared/quota";
 import { ALIAS_MAX } from "@shared/constants";
-import { formatLatency, formatNumber, formatTime } from "@shared/format";
+import { formatNumber, formatTime } from "@shared/format";
 import type { Account, CapabilityKey, Proxy } from "@shared/types";
 import { validateAlias } from "@shared/validate";
 import { namesSummary, proxyUsers, suggestProxy } from "@shared/proxyShare";
@@ -11,6 +11,7 @@ import { isDirectProxy } from "@shared/directConnection";
 import { Avatar } from "../components/Avatar";
 import { Band } from "../components/EmployeeBits";
 import { ProxyPicker } from "../components/ProxyPicker";
+import { useVpnStatus, VpnIndicator } from "../components/VpnStatus";
 import { Confirm, Dialog, Menu } from "../components/Overlay";
 import { Button, Empty, Field, IconButton, Pill, SectionTitle, Spinner, Switch, TextInput } from "../components/ui";
 import { act, call } from "../lib/api";
@@ -138,6 +139,7 @@ export function Accounts() {
 }
 
 function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onProxy, onRemove, onTakeover }: { account: Account; proxy: Proxy | null; sharedWith: string[]; highlight: boolean; onRename: () => void; onProxy: () => void; onRemove: () => void; onTakeover: () => void }) {
+  const vpn = useVpnStatus();
   const st = accountStatus(a);
   const [checking, setChecking] = useState(false);
   const [ip, setIp] = useState<string | null>(null);
@@ -201,17 +203,11 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-[12px] bg-ink/4 px-3 py-2">
           <dt className="text-xs text-ink-2">{t("VPN")}</dt>
-          <dd className="mt-0.5 flex items-center gap-1.5 truncate text-ink">
-            {proxy ? (
-              <>
-                <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
-                {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label} · {proxy.country ?? "?"}
-                {proxy.latencyMs ? <span className="font-mono text-xs text-ink-2"> {formatLatency(proxy.latencyMs)}</span> : null}
-              </>
-            ) : (
-              <span className="text-danger-ink">{t("Chưa có proxy")}</span>
-            )}
+          {/* Same shared-VPN status as Settings › VPN (vpn.status), not the per-proxy health record. */}
+          <dd className="mt-0.5 truncate text-ink">
+            <VpnIndicator vpn={vpn} />
           </dd>
+          {proxy && isDirectProxy(proxy) && <dd className="mt-0.5 truncate text-xs text-ink-2">{t("Kết nối trực tiếp (không proxy)")}</dd>}
           {proxy && sharedWith.length > 0 && (
             <dd className="mt-0.5 truncate text-xs text-ink-2" title={sharedWith.join(", ")}>
               {t("dùng chung với {names}", { names: namesSummary(sharedWith) })}

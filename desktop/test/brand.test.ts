@@ -1,7 +1,7 @@
 // The product is named MuseMulti everywhere a person or an agent reads it, while the
 // on-disk data folder keeps its pre-rename name so an installed app never loses its store.
 // Values here are the ones the user chose on 02/11/2026: name "MuseMulti",
-// sub-title "AI agent bridge — works with Muse", data folder unchanged.
+// sub-title in Bahasa Indonesia (the main UI language), data folder unchanged.
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,8 +24,7 @@ describe("Brand: MuseMulti", () => {
     expect(pkg.productName).toBe("MuseMulti");
     expect(BRAND.id).toBe("musemulti");
     expect(BRAND.name).toBe("MuseMulti");
-    expect(BRAND.tagline).toBe("Multi-account Muse team — works with Muse");
-    expect(BRAND.taglineVi).toBe("Cầu nối AI agent — dùng được với Muse");
+    expect(BRAND.tagline).toBe("Tim Muse multi-akun — bekerja dengan Muse");
   });
 
   it("the data folder keeps its pre-rename name, so an installed store is still found", () => {

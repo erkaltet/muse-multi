@@ -60,7 +60,7 @@ function jsonConfig(format: AgentConfig["format"], where: L, value: object): Age
 }
 
 function mcpConfig(where: L, urlKey: "url" | "serverUrl" | "httpUrl" = "url"): AgentConfig {
-  return jsonConfig("json-mcpServers", where, { mcpServers: { muse4ai: { [urlKey]: localUrl, headers } } });
+  return jsonConfig("json-mcpServers", where, { mcpServers: { musemulti: { [urlKey]: localUrl, headers } } });
 }
 
 function langOf(config: AgentConfig): CodeLang {
@@ -101,7 +101,7 @@ function editFile(path: string): L {
 const claudeCodeConfig: AgentConfig = {
   format: "cli",
   where: l("Claude Code terminal", "Terminal chạy Claude Code"),
-  text: `claude mcp add --transport http muse4ai ${localUrl} --header "Authorization: Bearer ${key}"`,
+  text: `claude mcp add --transport http musemulti ${localUrl} --header "Authorization: Bearer ${key}"`,
 };
 
 const claudeConfig: AgentConfig = {
@@ -115,15 +115,15 @@ const cursorConfig = mcpConfig(l("~/.cursor/mcp.json", "~/.cursor/mcp.json"));
 const codexConfig: AgentConfig = {
   format: "toml-codex",
   where: l("~/.codex/config.toml", "~/.codex/config.toml"),
-  text: ["[mcp_servers.muse4ai]", `url = "${localUrl}"`, "", "[mcp_servers.muse4ai.http_headers]", `Authorization = "Bearer ${key}"`].join("\n"),
+  text: ["[mcp_servers.musemulti]", `url = "${localUrl}"`, "", "[mcp_servers.musemulti.http_headers]", `Authorization = "Bearer ${key}"`].join("\n"),
 };
 
 const vscodeConfig = jsonConfig("json-vscode", l(".vscode/mcp.json", ".vscode/mcp.json"), {
-  servers: { muse4ai: { type: "http", url: localUrl, headers } },
+  servers: { musemulti: { type: "http", url: localUrl, headers } },
 });
 
 const antigravityConfig = jsonConfig("json-antigravity", l("Antigravity mcp_config.json", "mcp_config.json của Antigravity"), {
-  mcpServers: { muse4ai: { serverUrl: localUrl, headers } },
+  mcpServers: { musemulti: { serverUrl: localUrl, headers } },
 });
 
 const lovableConfig: AgentConfig = {
@@ -135,7 +135,7 @@ const lovableConfig: AgentConfig = {
 const hermesConfig: AgentConfig = {
   format: "yaml-hermes",
   where: l("~/.hermes/config.yaml", "~/.hermes/config.yaml"),
-  text: ["mcp_servers:", "  muse4ai:", `    url: "${localUrl}"`, "    headers:", `      Authorization: "Bearer ${key}"`].join("\n"),
+  text: ["mcp_servers:", "  musemulti:", `    url: "${localUrl}"`, "    headers:", `      Authorization: "Bearer ${key}"`].join("\n"),
 };
 
 // The exact OpenClaw Control UI breadcrumb is not confirmed; these are
@@ -147,7 +147,7 @@ const openclawConfig: AgentConfig = {
 };
 
 const opencodeConfig = jsonConfig("json-opencode", l("opencode.json", "opencode.json"), {
-  mcp: { muse4ai: { type: "remote", url: localUrl, headers } },
+  mcp: { musemulti: { type: "remote", url: localUrl, headers } },
 });
 
 const lmstudioConfig = mcpConfig(l("mcp.json", "mcp.json"));
@@ -169,7 +169,7 @@ const geminiConfig = mcpConfig(l("~/.gemini/settings.json", "~/.gemini/settings.
 const grokConfig: AgentConfig = {
   format: "cli",
   where: l("Grok CLI terminal", "Terminal chạy Grok CLI"),
-  text: `grok mcp add --transport http muse4ai ${localUrl} --header "Authorization: Bearer ${key}"`,
+  text: `grok mcp add --transport http musemulti ${localUrl} --header "Authorization: Bearer ${key}"`,
 };
 
 const manusConfig: AgentConfig = {
@@ -312,8 +312,8 @@ export const AGENT_LIST: Agent[] = [
     steps: setupSteps(
       vscodeConfig,
       l(
-        `Merge the example into .vscode/mcp.json, replacing ${key}. Save, start the muse4ai server entry, and accept the trust prompt only if you recognize this configuration. Use Copilot's agent mode.`,
-        `Bạn ghép ví dụ vào .vscode/mcp.json và thay ${key}. Lưu, bấm Start ở mục muse4ai và chỉ chấp nhận yêu cầu tin cậy nếu nhận ra cấu hình này. Dùng chế độ agent của Copilot.`,
+        `Merge the example into .vscode/mcp.json, replacing ${key}. Save, start the musemulti server entry, and accept the trust prompt only if you recognize this configuration. Use Copilot's agent mode.`,
+        `Bạn ghép ví dụ vào .vscode/mcp.json và thay ${key}. Lưu, bấm Start ở mục musemulti và chỉ chấp nhận yêu cầu tin cậy nếu nhận ra cấu hình này. Dùng chế độ agent của Copilot.`,
       ),
     ),
     notes: [untested, samePc],
