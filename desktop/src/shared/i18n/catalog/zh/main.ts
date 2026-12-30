@@ -402,4 +402,5 @@ export default {
   "Không mở được bí mật đã lưu: kho khoá của máy không sẵn sàng trong phiên này, hoặc dữ liệu thuộc tài khoản máy khác": "无法打开已保存的机密：此电脑的密钥库在此会话中不可用，或数据属于其他用户账号",
   "VPN chung chưa được xác minh": "Shared VPN not verified yet",
   "VPN chung chưa sẵn sàng — mở Cài đặt › VPN, đợi xanh rồi thử lại": "Shared VPN is not ready — open Settings › VPN, wait for green, then try again",
+  "Tệp đính kèm không hợp lệ (tối đa 10 mã tham chiếu)": "附件无效（最多 10 个引用 id）",
 } satisfies Catalog;

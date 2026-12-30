@@ -402,4 +402,5 @@ export default {
   "Không mở được bí mật đã lưu: kho khoá của máy không sẵn sàng trong phiên này, hoặc dữ liệu thuộc tài khoản máy khác": "Tidak dapat membuka rahasia tersimpan: penyimpanan kunci komputer ini tidak tersedia di sesi ini, atau data berasal dari akun pengguna lain",
   "VPN chung chưa được xác minh": "VPN bersama belum diverifikasi",
   "VPN chung chưa sẵn sàng — mở Cài đặt › VPN, đợi xanh rồi thử lại": "VPN bersama belum siap — buka Pengaturan › VPN, tunggu hingga hijau, lalu coba lagi",
+  "Tệp đính kèm không hợp lệ (tối đa 10 mã tham chiếu)": "Lampiran tidak valid (maksimal 10 id referensi)",
 } satisfies Catalog;

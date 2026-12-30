@@ -44,7 +44,7 @@ export function taskHost(coord: Coordinator, repo: Repo, base: Pick<TaskHost, "n
     account: (id) => coord.account(id),
     job: (id) => repo.getJob(id),
     assets: (jobId) => repo.assetsForJob(jobId),
-    createChatJob: (i) => coord.createChatJob({ prompt: i.prompt, referenceIds: [], accountPref: i.accountId, bind: true, conversationId: i.conversationId, clientRequestId: i.clientRequestId }),
+    createChatJob: (i) => coord.createChatJob({ prompt: i.prompt, referenceIds: i.referenceIds ?? [], accountPref: i.accountId, bind: true, conversationId: i.conversationId, clientRequestId: i.clientRequestId }),
     cancelJob: (id, o) => void coord.cancelJob(id, o),
     // MuseMulti v3.1 — model_overloaded auto-retry bounds, read fresh from settings on every failure.
     overloadRetrySettings: () => ({ max: coord.settings().overloadRetryMax, delaySec: coord.settings().overloadRetryDelaySec }),

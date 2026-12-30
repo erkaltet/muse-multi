@@ -178,7 +178,7 @@ export const COMMANDS = {
   "library.get": z.object({ assetId: id }),
 
   "settings.set": z.object({
-    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "overloadRetryMax", "overloadRetryDelaySec"]),
+    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "closeToTray", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "overloadRetryMax", "overloadRetryDelaySec"]),
     value: z.union([z.number(), z.boolean(), z.string().max(4000)]),
   }),
   "settings.pickLibraryDir": z.object({}),
@@ -334,6 +334,7 @@ export const SETTINGS_VALIDATORS: Record<string, z.ZodTypeAny> = {
   riskAccepted: z.boolean(),
   lastRoute: z.string().max(300),
   closeToTrayExplained: z.boolean(),
+  closeToTray: z.boolean(),
   extendMaxSteps: z.number().int().min(1).max(60),
   language: z.enum(["id", "vi", "en", "zh", "ja"]),
   updateCheck: z.boolean(),

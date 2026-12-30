@@ -383,4 +383,5 @@ export default {
   "Không mở được bí mật đã lưu: kho khoá của máy không sẵn sàng trong phiên này, hoặc dữ liệu thuộc tài khoản máy khác": "保存済みのシークレットを開けません。このセッションではこのコンピューターのキーストアを利用できないか、データが別のユーザーアカウントに属しています",
   "VPN chung chưa được xác minh": "Shared VPN not verified yet",
   "VPN chung chưa sẵn sàng — mở Cài đặt › VPN, đợi xanh rồi thử lại": "Shared VPN is not ready — open Settings › VPN, wait for green, then try again",
+  "Tệp đính kèm không hợp lệ (tối đa 10 mã tham chiếu)": "添付が無効です（参照 id は最大10件）",
 } satisfies Catalog;

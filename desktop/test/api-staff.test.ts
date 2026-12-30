@@ -245,6 +245,17 @@ describe("AC-API-08 (fake Muse) the whole way through, over REST and again over 
     ]);
     expect((await staff("GET", "/v1/tasks")).json.tasks.map((t: { id: string }) => t.id)).toEqual([code]);
 
+    // 5b. MuseMulti v3.1.1 — a reference uploaded first rides along with a task turn.
+    const up = await staff("POST", "/v1/references", { body: Buffer.from("a,b\n1,2\n"), headers: { "content-type": "text/csv", "x-file-name": "ref.csv" } });
+    expect(up.status, up.body.toString()).toBe(201);
+    const withRef = await staff("POST", "/v1/tasks", { json: { employee: "bien-kich", prompt: "Đọc tệp đính kèm", attachments: [up.json.reference_id] } });
+    expect(withRef.status, withRef.body.toString()).toBe(201);
+    const refDone = (await staff("GET", `/v1/tasks/${withRef.json.task.id}/wait?timeout=20`)).json.task;
+    expect(refDone.status).toBe("done");
+    expect(refDone.turns[0].attachments).toEqual([up.json.reference_id]);
+    const badRef = await staff("POST", "/v1/tasks", { json: { employee: "bien-kich", prompt: "x", attachments: ["khong-co"] } });
+    expect(badRef.status).toBe(400);
+
     // 6. The ZIP: with the key, and through a signed link without one.
     const zip = await staff("GET", "/v1/employees/bien-kich/export");
     expect(zip.status).toBe(200);
@@ -280,7 +291,7 @@ describe("AC-API-08 (fake Muse) the whole way through, over REST and again over 
     const t2 = (await staff("POST", "/v1/tasks", { json: { employee: "bien-kich", prompt: "Viết cảnh kết" } })).json.task.id as string;
     expect((await staff("GET", `/v1/tasks/${t2}/wait?timeout=20`)).json.task).toMatchObject({ status: "done", account: "Thử B", result: { text: "Trả lời: Viết cảnh kết" } });
     expect(sent(B)).toEqual(["Viết cảnh kết"]);
-    expect(sent(A)).toHaveLength(2);
+    expect(sent(A)).toHaveLength(3); // + the attachment task
 
     // 9. History, backups and a restore.
     const swaps = (await staff("GET", "/v1/employees/bien-kich/swaps")).json.swaps;

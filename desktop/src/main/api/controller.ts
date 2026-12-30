@@ -135,6 +135,7 @@ export class ApiController {
           signingSecret: () => this.signingSecret(),
           assetLink: (base, assetId, subjectId) => this.service.link(base, { id: assetId }, subjectId),
           subject: (id) => this.subject(id),
+          referenceExists: (id) => !!d.repo.getRef(id),
         })
       : null;
     const mcp = new McpHandler({

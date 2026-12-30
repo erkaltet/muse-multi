@@ -44,7 +44,7 @@ export interface TaskHost {
   /** Files of a job's answer. */
   assets(jobId: string): Asset[];
   /** One “Hỏi đáp” turn on exactly this account, continuing `conversationId` when given. Throws CommandError. */
-  createChatJob(input: { prompt: string; accountId: string; conversationId: string | null; clientRequestId: string }): string;
+  createChatJob(input: { prompt: string; accountId: string; conversationId: string | null; clientRequestId: string; referenceIds?: string[] }): string;
   /** Stops the wait for a job; `stopRemote` also tells Muse to stop a turn it already has (AC-TSK-09). */
   cancelJob(jobId: string, opts: { stopRemote: boolean }): void;
   emit(type: string, payload: unknown): void;
@@ -124,6 +124,12 @@ const LIVE: ReadonlySet<JobState> = new Set(["queued", "held", "retry_wait", "pr
 
 /** A job in one of these states cannot be stopped: its send, or the download of its answer, is under way. */
 const IN_THE_AIR: ReadonlySet<JobState> = new Set(["submitting", "downloading", "download_retry"]);
+
+function validateAttachments(raw: unknown): string[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.length > 10 || raw.some((x) => typeof x !== "string" || !x.trim() || x.length > 200)) throw new CommandError("Tệp đính kèm không hợp lệ (tối đa 10 mã tham chiếu)", "validation");
+  return [...new Set(raw as string[])];
+}
 
 export class TaskService {
   private waiters = new Map<number, Set<() => void>>();
@@ -339,25 +345,26 @@ export class TaskService {
    * AC-TSK-01 — a new task at the end of the employee's queue. With an idempotency key the same request made again
    * returns the task it made the first time; the same key with another request is refused (AC-TSK-07).
    */
-  assign(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; by?: Giver | null; idempotencyKey?: string | null; retry?: { attempt: number; retryOf: string } }): Task {
+  assign(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; attachments?: unknown; by?: Giver | null; idempotencyKey?: string | null; retry?: { attempt: number; retryOf: string } }): Task {
     return this.assignOnce(input).task;
   }
 
   /** `assign`, also saying whether the task already existed (the same request made again — AC-TSK-07). */
-  assignOnce(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; by?: Giver | null; idempotencyKey?: string | null; retry?: { attempt: number; retryOf: string } }): { task: Task; replayed: boolean } {
+  assignOnce(input: { employee: unknown; prompt: unknown; title?: unknown; autonomous?: unknown; attachments?: unknown; by?: Giver | null; idempotencyKey?: string | null; retry?: { attempt: number; retryOf: string } }): { task: Task; replayed: boolean } {
     const e = this.employees.resolve(input.employee);
     if (!e) throw new CommandError(NO_EMPLOYEE, "not_found");
     const v = validateTaskInput({ prompt: input.prompt, title: input.title });
     if (!v.ok) throw new CommandError(v.reason, "validation");
     if (input.autonomous !== undefined && typeof input.autonomous !== "boolean") throw new CommandError("Tự quyết không hợp lệ", "validation");
     const autonomous = input.autonomous === true;
+    const attachments = validateAttachments(input.attachments);
     const by = input.by ?? null;
     let clientRequestId: string | null = null;
     let fingerprint: string | null = null;
     if (input.idempotencyKey) {
       clientRequestId = `${by?.id ?? "app"}:${input.idempotencyKey}`;
       const givenTitle = typeof input.title === "string" ? input.title.normalize("NFC").replace(/\s+/g, " ").trim() : "";
-      fingerprint = sha256Hex(Buffer.from(JSON.stringify([e.id, v.value.prompt, givenTitle, autonomous]), "utf8"));
+      fingerprint = sha256Hex(Buffer.from(JSON.stringify([e.id, v.value.prompt, givenTitle, autonomous, attachments]), "utf8"));
       const prior = this.store.taskByClientRequest(clientRequestId);
       if (prior) {
         if (prior.fingerprint !== fingerprint) throw new CommandError("Idempotency-Key này đã dùng cho một yêu cầu khác", "idempotency_conflict");
@@ -367,7 +374,7 @@ export class TaskService {
     const now = this.now();
     const task = this.store.tx(() => {
       const t = this.store.insertTask({ employeeId: e.id, employeeName: e.name, employeeHandle: e.handle, title: v.value.title, prompt: v.value.prompt, autonomous, ownerId: by?.id ?? null, ownerLabel: by?.label ?? null, clientRequestId, fingerprint }, now);
-      this.store.insertTurn(t.seq, v.value.prompt, now);
+      this.store.insertTurn(t.seq, v.value.prompt, now, "user", attachments);
       this.store.addEvent(t.seq, "assigned", { by: by?.label ?? null, ...(input.retry ? { attempt: input.retry.attempt, retryOf: input.retry.retryOf } : {}) }, now);
       return this.store.getTask(t.seq)!;
     });
@@ -378,26 +385,26 @@ export class TaskService {
   }
 
   /** AC-TSK-08 — a further message for a finished task: it goes back in line and continues its conversation if it can. */
-  reply(code: unknown, message: unknown, o: { by?: Giver | null; viewer?: Viewer } = {}): Task {
+  reply(code: unknown, message: unknown, o: { by?: Giver | null; viewer?: Viewer; attachments?: unknown } = {}): Task {
     const t = this.mustSee(code, o.viewer);
     if (!taskActions(t.state).includes("reply")) throw new CommandError("Chỉ nhắn tiếp được cho việc đã xong", "conflict");
     const v = validateTaskInput({ prompt: message });
     if (!v.ok) throw new CommandError(v.reason, "validation");
-    return this.requeue(t, v.value.prompt, "replied", o.by ?? null);
+    return this.requeue(t, v.value.prompt, "replied", o.by ?? null, validateAttachments(o.attachments));
   }
 
   /** AC-TSK-06 — “Chạy lại”: the last message is sent once more because someone asked for it. */
   rerun(code: unknown, o: { by?: Giver | null; viewer?: Viewer } = {}): Task {
     const t = this.mustSee(code, o.viewer);
     if (!taskActions(t.state).includes("rerun")) throw new CommandError("Chỉ chạy lại được việc bị lỗi hoặc đã huỷ", "conflict");
-    return this.requeue(t, this.store.lastTurn(t.seq)?.message ?? t.prompt, "rerun", o.by ?? null);
+    const last = this.store.lastTurn(t.seq); return this.requeue(t, last?.message ?? t.prompt, "rerun", o.by ?? null, last?.attachments ?? []);
   }
 
-  private requeue(t: Task, message: string, kind: "replied" | "rerun", by: Giver | null): Task {
+  private requeue(t: Task, message: string, kind: "replied" | "rerun", by: Giver | null, attachments: string[] = []): Task {
     if (!this.store.getEmployee(t.employeeId)) throw new CommandError(EMPLOYEE_GONE, "conflict");
     const now = this.now();
     const task = this.store.tx(() => {
-      this.store.insertTurn(t.seq, message, now);
+      this.store.insertTurn(t.seq, message, now, "user", attachments);
       this.store.addEvent(t.seq, kind, { by: by?.label ?? null }, now);
       return this.store.updateTask(t.seq, { state: "queued", error: null, note: null, endedAt: null }, now)!;
     });
@@ -662,7 +669,7 @@ export class TaskService {
       prompt = c.prompt;
       carried = c.carried;
     }
-    const create = (conv: string | null, text: string) => this.host.createChatJob({ prompt: text, accountId: account.id, conversationId: conv, clientRequestId: taskTurnRequestId(task.seq, turn!.no, `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`) });
+    const create = (conv: string | null, text: string) => this.host.createChatJob({ prompt: text, accountId: account.id, conversationId: conv, referenceIds: turn!.attachments ?? [], clientRequestId: taskTurnRequestId(task.seq, turn!.no, `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`) });
     const out: { moved: Task | null; waits: boolean } = { moved: null, waits: false };
     try {
       // The job and the turn that owns it are one write. Were they two, an app that stopped between them would find

@@ -90,13 +90,14 @@ export async function runStaffTool(staff: StaffApi, name: StaffToolName, args: u
       const body: Record<string, unknown> = { employee: a.employee, prompt: a.prompt };
       if (a.title !== undefined) body.title = a.title;
       if (a.autonomous !== undefined) body.autonomous = a.autonomous;
+      if (a.attachments !== undefined) body.attachments = a.attachments;
       const r = staff.createTask(ctx, body, a.request_id ?? null, base);
       const task = a.wait_seconds ? (await staff.waitTask(ctx, r.task.id, a.wait_seconds, base, signal)).task : r.task;
       return taskOut(r.replayed ? "Same request_id as before — returning the existing task (nothing new was given)." : "Task given.", task, { replayed: r.replayed });
     }
     case "task_reply": {
       const a = parseOrThrow(mcpStaffSchemas.task_reply, args);
-      const r = staff.replyTask(ctx, a.task, { message: a.message }, base);
+      const r = staff.replyTask(ctx, a.task, { attachments: a.attachments, message: a.message }, base);
       const task = a.wait_seconds ? (await staff.waitTask(ctx, r.task.id, a.wait_seconds, base, signal)).task : r.task;
       return taskOut("Follow-up sent.", task);
     }

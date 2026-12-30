@@ -542,6 +542,7 @@ export class EmployeeStore {
     no: Number(r.no),
     origin: r.origin === "autonomous" ? "autonomous" : "user",
     message: String(r.message),
+    attachments: J<string[]>(r.attachments, []),
     state: r.state as TurnState,
     jobId: S(r.job_id),
     accountId: S(r.account_id),
@@ -553,10 +554,10 @@ export class EmployeeStore {
   });
 
   /** Adds the next turn of a task (queued) and counts it on the task. */
-  insertTurn(taskSeq: number, message: string, now: number, origin: "user" | "autonomous" = "user"): TaskTurn {
+  insertTurn(taskSeq: number, message: string, now: number, origin: "user" | "autonomous" = "user", attachments: string[] = []): TaskTurn {
     return this.tx(() => {
       const no = Number((this.db.prepare("SELECT COALESCE(MAX(no),0)+1 n FROM employee_task_turns WHERE task_seq=?").get(taskSeq) as { n: number }).n);
-      this.db.prepare("INSERT INTO employee_task_turns(task_seq,no,message,state,created_at,origin) VALUES(?,?,?,'queued',?,?)").run(taskSeq, no, message, now, origin);
+      this.db.prepare("INSERT INTO employee_task_turns(task_seq,no,message,state,created_at,origin,attachments) VALUES(?,?,?,'queued',?,?,?)").run(taskSeq, no, message, now, origin, JSON.stringify(attachments));
       this.db.prepare("UPDATE employee_tasks SET turn_count=?, updated_at=?, rev=? WHERE seq=?").run(no, now, this.repo.nextRev(), taskSeq);
       return this.getTurn(taskSeq, no)!;
     });

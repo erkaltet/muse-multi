@@ -63,6 +63,8 @@ export interface StaffApiDeps {
   assetLink: (base: string, assetId: string, subjectId: string) => { url: string; expiresAt: number };
   /** The permission a key or connected app holds now; null once it is revoked (its signed links die with it). */
   subject: (id: string) => { scope: ApiScope } | null;
+  /** Does a reference id from POST /v1/references exist? */
+  referenceExists?: (id: string) => boolean;
 }
 
 export interface ApiTaskFile {
@@ -101,6 +103,7 @@ export interface ApiTask {
   turns?: {
     no: number;
     message: string;
+    attachments: string[];
     status: string;
     new_conversation: boolean;
     error: string | null;
@@ -309,6 +312,7 @@ export class StaffApi {
       const row: NonNullable<ApiTask["turns"]>[number] = {
         no: turn.no,
         message: turn.message,
+        attachments: turn.attachments ?? [],
         status: turn.state,
         new_conversation: turn.carried,
         error: turn.error ? tl(locale, turn.error) : null,
@@ -352,15 +356,20 @@ export class StaffApi {
     return { employee: this.run(() => this.employeeItem(this.d.employees.get(id), this.isStaff(ctx), apiLocale(), true, this.viewer(ctx))) };
   }
 
+  private checkRefs(ids: string[] | undefined): void {
+    for (const id of ids ?? []) if (this.d.referenceExists && !this.d.referenceExists(id)) throw new ApiError(400, "invalid_request", "Không có tệp đính kèm này — tải lên lại qua POST /v1/references", { errors: [{ path: "attachments", message: "không tồn tại" }] });
+  }
+
   // ------------------------------------------------------------------ tasks
   /** AC-TSK-01, 07 — gives a task; the same `idem` with the same content returns the task it made the first time. */
   createTask(ctx: KeyCtx, raw: unknown, idem: string | null, base: string): { task: ApiTask; replayed: boolean } {
     this.need(ctx, "generate");
     const b = parseOrThrow(taskCreateSchema, raw);
+    this.checkRefs(b.attachments);
     return this.run(() => {
       // A request that only repeats an earlier one adds nothing, so the ceiling is looked at for new tasks only.
       const before = this.d.tasks.openCountOf(ctx.id);
-      const r = this.d.tasks.assignOnce({ employee: b.employee, prompt: b.prompt, title: b.title, autonomous: b.autonomous, by: this.giver(ctx), idempotencyKey: idem });
+      const r = this.d.tasks.assignOnce({ employee: b.employee, prompt: b.prompt, title: b.title, autonomous: b.autonomous, attachments: b.attachments, by: this.giver(ctx), idempotencyKey: idem });
       if (!r.replayed && before + 1 > API_OPEN_TASKS_PER_KEY) {
         // Over the ceiling: the task just made is taken back before anything was sent for it.
         this.d.tasks.cancel(r.task.code, { by: this.giver(ctx), viewer: this.viewer(ctx) });
@@ -374,7 +383,8 @@ export class StaffApi {
   replyTask(ctx: KeyCtx, code: unknown, raw: unknown, base: string): { task: ApiTask } {
     this.need(ctx, "generate");
     const b = parseOrThrow(taskReplySchema, raw);
-    return this.run(() => ({ task: this.full(this.d.tasks.reply(code, b.message, { by: this.giver(ctx), viewer: this.viewer(ctx) }).code, ctx, base) }));
+    this.checkRefs(b.attachments);
+    return this.run(() => ({ task: this.full(this.d.tasks.reply(code, b.message, { by: this.giver(ctx), viewer: this.viewer(ctx), attachments: b.attachments }).code, ctx, base) }));
   }
 
   rerunTask(ctx: KeyCtx, code: unknown, base: string): { task: ApiTask } {

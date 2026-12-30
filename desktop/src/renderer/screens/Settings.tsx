@@ -160,6 +160,9 @@ function General() {
         >
           <Switch label={IS_WINDOWS ? t("Tự mở khi đăng nhập Windows, thu nhỏ xuống khay") : t("Mở khi đăng nhập máy")} checked={s.launchAtLogin} onChange={(v) => void setSetting("launchAtLogin", v)} />
         </Row>
+        <Row label={t("Đóng hoặc thu nhỏ cửa sổ thì nép vào khay")} hint={t("MuseMulti, đường hầm và VPN vẫn chạy dưới khay. Nhấn biểu tượng khay để mở lại; thoát hẳn từ menu khay.")}>
+          <Switch label={t("Nép vào khay khi đóng cửa sổ")} checked={s.closeToTray !== false} onChange={(v) => void setSetting("closeToTray", v)} />
+        </Row>
       </Card>
     </>
   );

@@ -131,6 +131,8 @@ export interface TaskTurn {
   origin?: "user" | "autonomous";
   /** What was asked in this turn (the first turn's message is the task's request). */
   message: string;
+  /** Reference ids (POST /v1/references) sent with this turn. */
+  attachments?: string[];
   state: TurnState;
   /** The chat job that runs it; null until it starts. */
   jobId: string | null;

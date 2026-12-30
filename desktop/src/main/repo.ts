@@ -57,6 +57,7 @@ export function defaultSettings(libraryDir: string): Settings {
     displayMode: "auto",
     lastRoute: "/studio",
     closeToTrayExplained: false,
+    closeToTray: true,
     apiEnabled: false,
     apiPort: API_DEFAULT_PORT,
     apiAccess: "local",

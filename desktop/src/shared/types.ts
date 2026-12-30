@@ -416,6 +416,8 @@ export interface Settings {
   displayMode: DisplayMode | "auto";
   lastRoute: string;
   closeToTrayExplained: boolean;
+  /** MuseMulti v3.1.1 — close/minimise hides to tray, app/tunnel/VPN keep running. Default on. */
+  closeToTray: boolean;
   /** R23 — API off by default; these three persist across restarts. */
   apiEnabled: boolean;
   apiPort: number;

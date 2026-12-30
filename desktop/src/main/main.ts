@@ -742,19 +742,22 @@ async function boot(): Promise<void> {
         void updateDisplay();
       });
     });
+    w.on("minimize", () => {
+      if (coreReady && !quitting && coord.settings().closeToTray !== false) w.hide();
+    });
     w.on("close", (e) => {
       if (!coreReady) return void e.preventDefault(); // still starting: nothing to close yet
       writeWindowState(paths.roaming, w);
       if (quitting) return;
       e.preventDefault();
-      if (coord.inFlightCount() > 0 || repo.countUnfinished() > 0) {
+      if (coord.settings().closeToTray !== false) {
         w.hide();
         if (!coord.settings().closeToTrayExplained) {
           // macOS has a menu bar and a Dock, not a tray.
           showOsNotification(t("MuseMulti vẫn đang chạy"), process.platform === "darwin" ? t("Các lượt tạo tiếp tục chạy. Nhấn biểu tượng MuseMulti trên thanh menu hoặc Dock để mở lại.") : t("Các lượt tạo tiếp tục dưới khay hệ thống. Nhấn biểu tượng ở khay để mở lại."), "/queue");
           coord.setSetting("closeToTrayExplained", true);
         }
-      } else doQuit();
+      } else requestQuit();
     });
     // The saved language rides in the hash so the loading screen is already in it, before the first snapshot (R120).
     void w.loadURL(`${DEV_URL || "app://bundle/index.html"}#lang=${getLocale()}`);

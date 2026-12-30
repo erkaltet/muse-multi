@@ -28,8 +28,9 @@ const code = z.string().min(1).max(40);
 const requestId = z.string().min(1).max(API_IDEMPOTENCY_MAX);
 const applyMode = z.enum(["merge", "clean"]);
 
-export const taskCreateSchema = z.object({ autonomous: z.boolean().optional(), employee: ref, prompt: z.string(), title: z.string().optional() }).strict();
-export const taskReplySchema = z.object({ message: z.string() }).strict();
+const attachments = z.array(ref).max(10).optional();
+export const taskCreateSchema = z.object({ attachments, autonomous: z.boolean().optional(), employee: ref, prompt: z.string(), title: z.string().optional() }).strict();
+export const taskReplySchema = z.object({ attachments, message: z.string() }).strict();
 export const employeeCreateSchema = z
   .object({
     name: z.string(),
@@ -50,8 +51,8 @@ const emp = { employee: ref };
 export const mcpStaffSchemas = {
   employee_list: z.object({}).strict(),
   employee_get: z.object(emp).strict(),
-  task_create: z.object({ autonomous: z.boolean().optional(), employee: ref, prompt: z.string(), title: z.string().optional(), request_id: requestId.optional(), wait_seconds: z.number().int().min(0).max(TASK_WAIT_MAX_S).optional() }).strict(),
-  task_reply: z.object({ task: code, message: z.string(), wait_seconds: z.number().int().min(0).max(TASK_WAIT_MAX_S).optional() }).strict(),
+  task_create: z.object({ attachments, autonomous: z.boolean().optional(), employee: ref, prompt: z.string(), title: z.string().optional(), request_id: requestId.optional(), wait_seconds: z.number().int().min(0).max(TASK_WAIT_MAX_S).optional() }).strict(),
+  task_reply: z.object({ attachments, task: code, message: z.string(), wait_seconds: z.number().int().min(0).max(TASK_WAIT_MAX_S).optional() }).strict(),
   task_cancel: z.object({ task: code }).strict(),
   task_rerun: z.object({ task: code }).strict(),
   task_get: z.object({ task: code }).strict(),
@@ -127,7 +128,7 @@ export const STAFF_TOOLS: StaffToolDef[] = [
     title: "Give a task to an employee",
     description:
       "Give an employee a task in plain words (1–32,000 characters). It runs as one Muse conversation on the employee's own account, with the employee's identity, memory and skills. An employee works on many tasks at once (up to its account's limit, 10 by default, at most 20); the rest wait in the order given. Returns the task code (V-0001…). Pass a unique request_id: the same request_id with the same content returns the same task instead of creating a second one. Then call task_wait until status is done, failed or cancelled; the answer is in result.text and result.files.",
-    inputSchema: obj({ autonomous: { type: "boolean", default: false, description: "Opt in to at most six safe option follow-ups within this task on the same conversation." }, employee: EMP, prompt: { type: "string", minLength: 1, maxLength: 32000 }, title: { type: "string", maxLength: 120 }, request_id: { type: "string", minLength: 1, maxLength: API_IDEMPOTENCY_MAX }, wait_seconds: waitProp }, ["employee", "prompt"]),
+    inputSchema: obj({ attachments: { type: "array", items: { type: "string" }, maxItems: 10, description: "Reference ids from POST /v1/references, sent with the task (images the employee should see)." }, autonomous: { type: "boolean", default: false, description: "Opt in to at most six safe option follow-ups within this task on the same conversation." }, employee: EMP, prompt: { type: "string", minLength: 1, maxLength: 32000 }, title: { type: "string", maxLength: 120 }, request_id: { type: "string", minLength: 1, maxLength: API_IDEMPOTENCY_MAX }, wait_seconds: waitProp }, ["employee", "prompt"]),
     outputSchema: out,
     annotations: WR_IDEM,
     scope: "generate",
@@ -138,7 +139,7 @@ export const STAFF_TOOLS: StaffToolDef[] = [
     title: "Send a follow-up to a finished task",
     description:
       "Send a further message to a task that is done. It continues the same Muse conversation while the employee is still on the account that ran it; after a change of account the app opens a new conversation and sends a short summary of the request and the last answer along.",
-    inputSchema: obj({ task: TASK, message: { type: "string", minLength: 1, maxLength: 32000 }, wait_seconds: waitProp }, ["task", "message"]),
+    inputSchema: obj({ attachments: { type: "array", items: { type: "string" }, maxItems: 10, description: "Reference ids from POST /v1/references, sent with this message." }, task: TASK, message: { type: "string", minLength: 1, maxLength: 32000 }, wait_seconds: waitProp }, ["task", "message"]),
     outputSchema: out,
     annotations: WR,
     scope: "generate",

@@ -402,4 +402,5 @@ export default {
   "Không mở được bí mật đã lưu: kho khoá của máy không sẵn sàng trong phiên này, hoặc dữ liệu thuộc tài khoản máy khác": "Could not open a saved secret: this computer's key store is not available in this session, or the data belongs to another user account",
   "VPN chung chưa được xác minh": "Shared VPN not verified yet",
   "VPN chung chưa sẵn sàng — mở Cài đặt › VPN, đợi xanh rồi thử lại": "Shared VPN is not ready — open Settings › VPN, wait for green, then try again",
+  "Tệp đính kèm không hợp lệ (tối đa 10 mã tham chiếu)": "Invalid attachments (at most 10 reference ids)",
 } satisfies Catalog;

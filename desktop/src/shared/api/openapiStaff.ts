@@ -103,6 +103,7 @@ export function staffSchemas(): Json {
       required: ["employee", "prompt"],
       additionalProperties: false,
       properties: {
+        attachments: { type: "array", items: { type: "string" }, maxItems: 10, description: "Reference ids from POST /v1/references, sent with the task" },
         autonomous: { type: "boolean", default: false, description: "Explicitly delegate safe option follow-ups within this task; at most six, same conversation only." },
         employee: { type: "string", description: "Handle, id or exact name" },
         prompt: { type: "string", minLength: 1, maxLength: TASK_PROMPT_MAX, description: "Sent to Muse as written, on the employee's own account" },
@@ -381,7 +382,7 @@ export function staffPaths(errors: Errors): Json {
         summary: "Send a follow-up message in the task's conversation",
         description: `${SCOPE.generate} Allowed once the newest message has an answer (actions contains reply). The employee keeps the conversation; after a change of account it goes on in a new conversation with the last answer carried over.`,
         parameters: [taskCode],
-        requestBody: { required: true, ...json({ type: "object", required: ["message"], additionalProperties: false, properties: { message: { type: "string", minLength: 1, maxLength: TASK_PROMPT_MAX } } }) },
+        requestBody: { required: true, ...json({ type: "object", required: ["message"], additionalProperties: false, properties: { attachments: { type: "array", items: { type: "string" }, maxItems: 10, description: "Reference ids from POST /v1/references" }, message: { type: "string", minLength: 1, maxLength: TASK_PROMPT_MAX } } }) },
         responses: { "200": ok("OK", task), ...errors(400, 401, 403, 404, 409, 413, 415, 429) },
       },
     },
