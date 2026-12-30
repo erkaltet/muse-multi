@@ -33,6 +33,49 @@ export const AUTHOR: Author = {
 /** Newest first. `url = null` keeps the download page in "private beta" mode. */
 export const RELEASES: Release[] = [
 {
+  "version": "3.2.0",
+  "date": "2026-12-30",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "VPN exit-country gate: warga accounts only connect when the verified exit country is JP or SG — never ID. A wrong or unverified exit holds every account (no login, no generation) with a clear warning, and the exit is re-verified every minute while connected. Import a Proton WireGuard config once in Settings › VPN (JP default, or SG): MuseMulti connects the VPN itself at startup, the Proton app never needs to open.",
+      "vi": "Cổng nước ra VPN: tài khoản phụ chỉ kết nối khi nước ra đã xác minh là JP hoặc SG — không bao giờ ID. Nước ra sai hoặc chưa xác minh sẽ giữ mọi tài khoản (không đăng nhập, không tạo) kèm cảnh báo rõ, và nước ra được kiểm lại mỗi phút. Nhập cấu hình WireGuard Proton một lần ở Cài đặt › VPN (mặc định JP, hoặc SG): MuseMulti tự kết nối VPN khi khởi động, không cần mở app Proton.",
+      "id": "Gerbang negara keluar VPN: akun warga hanya tersambung bila negara keluar terverifikasi JP atau SG — tidak pernah ID. Negara keluar salah/belum terverifikasi menahan semua akun (tidak bisa login/generate) dengan peringatan jelas, dan negara keluar diverifikasi ulang tiap menit. Impor konfigurasi WireGuard Proton sekali di Pengaturan › VPN (bawaan JP, atau SG): MuseMulti menyambungkan VPN sendiri saat startup, aplikasi Proton tidak perlu dibuka sama sekali."
+    },
+    {
+      "en": "New separate Full black theme (Gelap Succubus stays), and the Windows title bar now follows the theme instead of staying white when maximised or fullscreen.",
+      "vi": "Thêm giao diện Đen toàn bộ riêng (Tối Succubus giữ nguyên), thanh tiêu đề Windows nay theo giao diện thay vì trắng khi phóng to/toàn màn hình.",
+      "id": "Tema Hitam penuh baru yang terpisah (Gelap Succubus tetap), dan bar judul Windows sekarang mengikuti tema, tidak lagi putih saat maximized/fullscreen."
+    },
+    {
+      "en": "Changelog everywhere: CHANGELOG.md is complete again (including 3.1.1), GitHub releases carry these notes, and the in-app update check shows what's new. Sessions, employees, tasks, tunnel and keys carry over by extracting the zip over the old folder.",
+      "vi": "Changelog đầy đủ: CHANGELOG.md hoàn chỉnh lại (gồm 3.1.1), bản phát hành GitHub kèm ghi chú này, kiểm tra cập nhật trong app hiện mục Có gì mới. Phiên đăng nhập, nhân viên, việc, đường hầm và khoá giữ nguyên khi giải nén đè thư mục cũ.",
+      "id": "Changelog di semua tempat: CHANGELOG.md lengkap lagi (termasuk 3.1.1), rilis GitHub membawa catatan ini, dan cek update di app menampilkan yang baru. Sesi, karyawan, tugas, tunnel, dan key tetap utuh dengan extract zip menimpa folder lama."
+    }
+  ]
+},
+{
+  "version": "3.1.1",
+  "date": "2026-12-30",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "Reference images on warga tasks: attach up to 10 images to a staff task or task reply (POST /v1/references, then attachments on the task), so reference pictures reach the employee directly.",
+      "vi": "Ảnh tham chiếu cho việc của tài khoản phụ: đính tối đa 10 ảnh vào việc hoặc trả lời việc (POST /v1/references rồi attachments), ảnh mẫu tới thẳng nhân viên.",
+      "id": "Gambar referensi di tugas warga: lampirkan sampai 10 gambar ke tugas staff atau balasan tugas (POST /v1/references, lalu attachments), gambar ref sampai langsung ke karyawan."
+    },
+    {
+      "en": "Stay-in-tray is now a setting (default on): closing or minimising the window keeps MuseMulti, the tunnel and the VPN running in the tray; quit from the tray menu.",
+      "vi": "Nép vào khay nay là tuỳ chọn (mặc định bật): đóng/thu nhỏ cửa sổ thì MuseMulti, đường hầm và VPN vẫn chạy dưới khay; thoát hẳn từ menu khay.",
+      "id": "Nempel di tray sekarang pilihan di pengaturan (bawaan nyala): tutup/minimise jendela, MuseMulti, tunnel, dan VPN tetap jalan di tray; keluar penuh dari menu tray."
+    }
+  ]
+},
+{
   "version": "3.1.0",
   "date": "2026-12-30",
   "bytes": null,

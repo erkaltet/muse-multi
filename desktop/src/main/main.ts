@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { shrinkImage } from "./imageFit";
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, net, Notification, safeStorage, screen, shell, systemPreferences, Tray } from "electron";
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, safeStorage, screen, shell, systemPreferences, Tray } from "electron";
 import { registerAllLocales } from "@content/locales/all";
 import { BRAND } from "../shared/brand";
 import { EVENT_BATCH_MS, HEARTBEAT_MS } from "../shared/constants";
@@ -46,6 +46,7 @@ import { Services } from "./services";
 import { Vault } from "./vault";
 import { directChosen } from "../shared/directConnection";
 import * as vpn from "./vpn";
+import { titleBarColors } from "../shared/titleBar";
 import { AutoApproveService } from "./autoApproveService";
 import { appMenuRoles, autostartEntry, LINUX_DESKTOP_FILE, linuxLaunchTarget, loginItemSettings, secretBackend, secretsEncrypted, startHidden as argvStartHidden, trayScaleFactor } from "../shared/platform";
 import { applyPendingRestore, applyPendingVaultRestore, BackupService } from "./backup";
@@ -365,7 +366,10 @@ async function boot(): Promise<void> {
   jobBus.setMaxListeners(0);
   const emit = (type: string, payload: unknown) => {
     if (type === "job" && payload) jobBus.emit("job", payload);
-    if (type === "settings" && payload) applyLocale((payload as { language?: unknown }).language);
+    if (type === "settings" && payload) {
+      applyLocale((payload as { language?: unknown }).language);
+      applyTitleBar((payload as { theme?: unknown }).theme);
+    }
     const p = payload as { id?: string; accountId?: string } | null;
     const key = type === "notice" ? `notice:${++noticeSeq}` : `${type}:${p?.id ?? p?.accountId ?? ""}`;
     pending.delete(key);
@@ -510,14 +514,16 @@ async function boot(): Promise<void> {
   // verifies warp=on/plus traffic fails closed instead of leaking out directly. Test mode skips it.
   const vpnUserData = paths.roaming;
   if (!TEST) {
-    void vpn.start(vpnUserData).then((s) => logger.log(s.state === "on" ? "info" : "warn", "vpn", s.detail, { state: s.state, endpoint: s.endpoint, loc: s.loc }));
+    // v3.2 gate: preferred exit country from settings (default JP); accounts connect only on JP/SG.
+    const startCountry = repo.getSettings(defaultSettings(paths.defaultLibrary)).vpnCountry;
+    void vpn.start(vpnUserData, { preferredCountry: startCountry, protonConfig: vault.get(`protonWireGuard:${startCountry}`) }).then((s) => logger.log(s.state === "on" ? "info" : "warn", "vpn", s.detail, { state: s.state, endpoint: s.endpoint, loc: s.loc }));
   }
   const autoApprove = new AutoApproveService(
     {
       pages: () => (TEST ? [] : accounts.accountPages()),
       alias: (id) => repo.getAccount(id)?.alias ?? "",
       settings: () => coordRef?.settings() ?? { autoApproveGlobal: true, autoApproveOff: "", hideEmail: false },
-      vpnOn: () => TEST || vpn.getStatus().state === "on",
+      vpnOn: () => TEST || (vpn.getStatus().state === "on" && vpn.getStatus().gate === "open"),
       log: (level, msg, data) => logger.log(level, "auto-approve", msg, data),
     },
     paths.roaming,
@@ -576,7 +582,7 @@ async function boot(): Promise<void> {
     freeMemBytes: () => os.freemem(),
     // Build 4.0 — employees and their tasks: which accounts they keep out of automatic work, and what they are told.
     ...staffHooks(() => staff),
-    vpnOn: () => TEST || vpn.getStatus().state === "on",
+    vpnOn: () => TEST || (vpn.getStatus().state === "on" && vpn.getStatus().gate === "open"),
   });
   coordRef = coord;
 
@@ -695,6 +701,17 @@ async function boot(): Promise<void> {
   // Show without taking focus (e.g. on a shared machine where other tools are working).
   const startInactive = process.argv.includes("--show-inactive");
 
+  // v3.2: title-bar overlay follows the theme (never hardcoded light in fullscreen/maximised).
+  function applyTitleBar(theme: unknown): void {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const colors = titleBarColors(theme, nativeTheme.shouldUseDarkColors);
+    try {
+      mainWindow.setBackgroundColor(colors.backgroundColor);
+      if (process.platform === "win32") mainWindow.setTitleBarOverlay(colors.overlay);
+    } catch { /* overlay unsupported on this platform/window state */ }
+  }
+  nativeTheme.on("updated", () => { if (coordRef) applyTitleBar(coordRef.settings().theme); });
+
   function createWindow(): BrowserWindow {
     const state = readWindowState(paths.roaming);
     const wa = screen.getPrimaryDisplay().workAreaSize;
@@ -708,9 +725,10 @@ async function boot(): Promise<void> {
       show: false,
       title: BRAND.name,
       icon,
-      backgroundColor: "#F6F3EC",
+      // Default theme is Gelap Succubus; applyTitleBar repaints from saved settings once core is ready.
+      backgroundColor: titleBarColors("succubus").backgroundColor,
       titleBarStyle: "hidden",
-      titleBarOverlay: { color: "#F6F3EC", symbolColor: "#1C1A17", height: 44 },
+      titleBarOverlay: titleBarColors("succubus").overlay,
       webPreferences: {
         preload: path.join(__dirname, "preload.cjs"),
         sandbox: true,
@@ -973,9 +991,39 @@ async function boot(): Promise<void> {
     previewStart: (id) => (TEST ? emit("preview", { accountId: id, dataUrl: "" }) : accounts.startPreview(id)),
     previewStop: (id) => (TEST ? undefined : accounts.stopPreview(id)),
     showAccountWindow: (id, site) => (TEST ? undefined : accounts.showTakeover(id, site ?? "muse")),
-    vpnStatus: () => vpn.getStatus(),
-    vpnRestart: async () => { const s = await vpn.restart(vpnUserData); coord.requestSchedule(); return s; },
-    vpnReset: async () => { const s = await vpn.resetIdentity(vpnUserData); coord.requestSchedule(); return s; },
+    vpnStatus: () => ({ ...vpn.getStatus(), importedCountries: ["JP", "SG"].filter((c) => !!vault.get(`protonWireGuard:${c}`)) }),
+    vpnRestart: async () => { const c = coord.settings().vpnCountry; const s = await vpn.restart(vpnUserData, { preferredCountry: c, protonConfig: vault.get(`protonWireGuard:${c}`) }); coord.requestSchedule(); return s; },
+    vpnReset: async () => { const c = coord.settings().vpnCountry; const s = await vpn.restart(vpnUserData, { preferredCountry: c, protonConfig: vault.get(`protonWireGuard:${c}`) }); coord.requestSchedule(); return s; },
+    vpnImport: async (country: string) => {
+      const c = country === "SG" ? "SG" : "JP";
+      const r = await dialog.showOpenDialog(mainWindow!, {
+        properties: ["openFile"],
+        filters: [{ name: "WireGuard Proton", extensions: ["conf", "txt"] }],
+      });
+      if (r.canceled || !r.filePaths[0]) return { imported: false, country: c };
+      const text = fs.readFileSync(r.filePaths[0], "utf8");
+      const parsed = vpn.parseProtonWireGuard(text); // validates; throws a clear message, nothing saved
+      registerSecret(text);
+      vault.set(`protonWireGuard:${c}`, text);
+      logger.log("info", "vpn", "proton config imported", { country: c, endpoint: parsed.endpoint });
+      if (coord.settings().vpnCountry === c) {
+        const s = await vpn.restart(vpnUserData, { preferredCountry: c, protonConfig: text });
+        coord.requestSchedule();
+        return { imported: true, country: c, status: s };
+      }
+      return { imported: true, country: c };
+    },
+    vpnRemove: async (country: string) => {
+      const c = country === "SG" ? "SG" : "JP";
+      vault.delete(`protonWireGuard:${c}`);
+      logger.log("info", "vpn", "proton config removed", { country: c });
+      if (coord.settings().vpnCountry === c) {
+        const s = await vpn.restart(vpnUserData, { preferredCountry: c, protonConfig: null });
+        coord.requestSchedule();
+        return { removed: true, country: c, status: s };
+      }
+      return { removed: true, country: c };
+    },
     vpnLog: () => vpn.getLogTail(80),
     autoApproveLog: () => autoApprove.logTail(30),
     exportAccountsCsv: async () => {
@@ -1158,6 +1206,7 @@ async function boot(): Promise<void> {
   mark("api");
   // Data and API are ready: answer the renderer's waiting commands and let the window show.
   coreReady = true;
+  applyTitleBar(coord.settings().theme);
   resolveCore(dispatcher);
   // Cold start from a notification click: the route came in on the command line (always a toast of an older run).
   if (launchRoute) {

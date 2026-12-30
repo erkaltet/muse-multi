@@ -178,7 +178,7 @@ export const COMMANDS = {
   "library.get": z.object({ assetId: id }),
 
   "settings.set": z.object({
-    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "closeToTray", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "overloadRetryMax", "overloadRetryDelaySec"]),
+    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "closeToTray", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "vpnCountry", "overloadRetryMax", "overloadRetryDelaySec"]),
     value: z.union([z.number(), z.boolean(), z.string().max(4000)]),
   }),
   "settings.pickLibraryDir": z.object({}),
@@ -187,6 +187,8 @@ export const COMMANDS = {
   "vpn.restart": z.object({}),
   "vpn.reset": z.object({}),
   "vpn.log": z.object({}),
+  "vpn.import": z.object({ country: z.enum(["JP", "SG"]) }),
+  "vpn.remove": z.object({ country: z.enum(["JP", "SG"]) }),
   "autoApprove.log": z.object({}),
   "accounts.exportCsv": z.object({}),
   "settings.openDataDir": z.object({}),
@@ -341,7 +343,8 @@ export const SETTINGS_VALIDATORS: Record<string, z.ZodTypeAny> = {
   autoApproveGlobal: z.boolean(),
   autoApproveOff: z.string().max(4000),
   hideEmail: z.boolean(),
-  theme: z.enum(["succubus", "light", "system"]),
+  theme: z.enum(["succubus", "light", "black", "system"]),
+  vpnCountry: z.enum(["JP", "SG"]),
   overloadRetryMax: z.number().int().min(0).max(50),
   overloadRetryDelaySec: z.number().int().min(10).max(3600),
 };

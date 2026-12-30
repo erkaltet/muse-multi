@@ -132,6 +132,7 @@ function General() {
             onChange={(v) => void setSetting("theme", v)}
             options={[
               { value: "succubus", label: t("Tối Succubus") },
+              { value: "black", label: t("Đen toàn bộ") },
               { value: "light", label: t("Sáng") },
               { value: "system", label: t("Theo Windows") },
             ]}
@@ -453,10 +454,10 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
     const id = setInterval(() => void refresh(), 3000);
     return () => clearInterval(id);
   }, []);
-  const run = async (cmd: string) => {
+  const run = async (cmd: string, args: Record<string, unknown> = {}) => {
     setBusy(true);
     try {
-      await call(cmd);
+      await call(cmd, args);
     } finally {
       setBusy(false);
       void refresh();
@@ -466,7 +467,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
   return (
     <>
       <Card
-        title={t("VPN chung (WARP)")}
+        title={t("VPN Proton trong MuseMulti")}
         sub={t("Mọi tài khoản đi qua một VPN chung duy nhất. VPN chưa xanh thì tài khoản và việc đều dừng, không bao giờ đi mạng trực tiếp.")}
       >
         <div className="flex flex-wrap items-center gap-3">
@@ -475,12 +476,47 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
           {vpn?.endpoint && <span className="font-mono text-xs text-ink-3">{vpn.endpoint}</span>}
         </div>
         {vpn?.detail && <p className="text-sm leading-relaxed text-ink-2">{vpn.detail}</p>}
+        {vpn && vpn.state !== "on" && vpn.state !== "starting" && (
+          <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-sm font-medium text-danger-ink" role="alert">
+            {t("Tài khoản đang bị giữ: chỉ kết nối khi nước ra đã xác minh đúng nước đã chọn (JP/SG), không bao giờ ID. Nhập cấu hình WireGuard Proton một lần tại đây; MuseMulti tự kết nối, không cần mở app Proton.")}
+          </p>
+        )}
+        {s && (
+          <Row label={t("Nước ra VPN ưu tiên")} hint={t("MuseMulti tự kết nối cấu hình Proton của nước này khi khởi động; cổng chỉ mở khi nước ra đã xác minh đúng nước đó.")}>
+            <Segmented
+              label={t("Nước ra VPN ưu tiên")}
+              value={s.vpnCountry ?? "JP"}
+              onChange={(v) => void setSetting("vpnCountry", v).then(() => run("vpn.restart"))}
+              options={[
+                { value: "JP", label: "JP" },
+                { value: "SG", label: "SG" },
+              ]}
+            />
+          </Row>
+        )}
+        <p className="text-sm leading-relaxed text-ink-2">
+          {t("Tải tệp WireGuard (.conf) một lần từ tài khoản Proton của bạn (trang Proton › Downloads › WireGuard, chọn máy chủ JP/SG), rồi nhập tại đây. Cấu hình lưu mã hoá trong MuseMulti; sau đó app tự kết nối VPN mỗi lần khởi động, không cần mở app Proton.")}
+        </p>
+        {(["JP", "SG"] as const).map((c) => {
+          const imported = !!vpn?.importedCountries?.includes(c);
+          return (
+            <Row key={c} label={t("Cấu hình Proton {country}", { country: c })} hint={imported ? t("Đã nhập; MuseMulti tự kết nối khi khởi động.") : t("Chưa nhập.")}>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" disabled={busy} onClick={() => void run("vpn.import", { country: c })}>
+                  {imported ? t("Nhập lại {country}", { country: c }) : t("Nhập cấu hình {country}", { country: c })}
+                </Button>
+                {imported && (
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run("vpn.remove", { country: c })}>
+                    {t("Xoá {country}", { country: c })}
+                  </Button>
+                )}
+              </div>
+            </Row>
+          );
+        })}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={busy} onClick={() => void run("vpn.restart")}>
-            {t("Bật lại VPN")}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run("vpn.reset")}>
-            {t("Đăng ký lại VPN")}
+            {t("Kết nối lại VPN")}
           </Button>
           <Button
             size="sm"
@@ -586,6 +622,7 @@ function BackupCard() {
 }
 
 interface PrivateUpdateResult {
+  releaseNotes?: string | null;
   available?: boolean;
   updateAvailable?: boolean;
   latestVersion?: string;
@@ -652,6 +689,12 @@ function PrivateUpdateCard() {
             <p className="text-base text-ink">{t("Bạn đang dùng bản mới nhất")}</p>
           )}
           {result.currentVersion && <p className="text-sm text-ink-2">{t("Phiên bản đang dùng: {version}", { version: result.currentVersion })}</p>}
+          {result.releaseNotes && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium text-ink">{t("Có gì mới")}</p>
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-[10px] bg-ink/5 p-3 font-sans text-sm leading-relaxed text-ink-2" data-selectable>{result.releaseNotes}</pre>
+            </div>
+          )}
           {url && (
             <code className="truncate rounded-[10px] bg-ink/5 px-3 py-2 font-mono text-xs text-ink" data-selectable title={url}>
               {url}

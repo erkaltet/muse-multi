@@ -99,7 +99,7 @@ export function Onboarding() {
           )}
           {step === 2 && (
             <div className="flex flex-col gap-4">
-              <h2 className="text-lg font-semibold text-ink">{t("VPN chung (WARP)")}</h2>
+              <h2 className="text-lg font-semibold text-ink">{t("VPN Proton trong MuseMulti")}</h2>
               <p className="text-base text-ink-2">{t("Mọi tài khoản đi qua một VPN chung duy nhất. VPN chưa xanh thì tài khoản và việc đều dừng, không bao giờ đi mạng trực tiếp.")}</p>
               <ProxySettings compact />
               {!vpnReady && <p className="text-sm text-ink-2">{t("Nút Tiếp tục mở khi VPN chung ở trên xanh (đang bật). Chưa xanh thì chờ vài giây hoặc bấm “Bật lại VPN” — anh vẫn bấm Bỏ qua được.")}</p>}

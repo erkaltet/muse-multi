@@ -66,6 +66,8 @@ export interface ShellOps {
   vpnRestart?(): Promise<unknown>;
   vpnReset?(): Promise<unknown>;
   vpnLog?(): string[];
+  vpnImport?(country: string): Promise<unknown>;
+  vpnRemove?(country: string): Promise<unknown>;
   autoApproveLog?(): unknown;
   exportAccountsCsv?(): Promise<string | null>;
 }
@@ -561,6 +563,10 @@ export class IpcDispatcher {
         return (await this.sh.vpnReset?.()) ?? null;
       case "vpn.log":
         return this.sh.vpnLog?.() ?? [];
+      case "vpn.import":
+        return (await this.sh.vpnImport?.(String(a.country))) ?? null;
+      case "vpn.remove":
+        return (await this.sh.vpnRemove?.(String(a.country))) ?? null;
       case "autoApprove.log":
         return this.sh.autoApproveLog?.() ?? [];
       case "accounts.exportCsv":

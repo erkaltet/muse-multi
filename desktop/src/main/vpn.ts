@@ -23,9 +23,12 @@ import net from "node:net";
 import path from "node:path";
 import tls from "node:tls";
 import { spawn, type ChildProcess } from "node:child_process";
+import { evaluateExit, normalizeVpnCountry, type VpnCountry } from "../shared/vpnGate";
 
 // MuseMulti v3 port of v2.2.1 src/vpn.js (same behaviour; TypeScript types added).
-export interface VpnStatus { state: "off"|"starting"|"on"|"error"; phase: string; detail: string; endpoint: string; loc: string; colo: string }
+export interface VpnStatus { state: "off"|"starting"|"on"|"error"; phase: string; detail: string; endpoint: string; loc: string; colo: string;
+  /** v3.2 exit-country gate: "open" only while the verified exit is JP or SG; otherwise accounts stay held. */
+  gate: "open"|"held"; preferredCountry: VpnCountry }
 type Identity = { privateKey: string; config: any; lastEndpoint?: string };
 
 export const VPN_PORT = 40001;
@@ -132,13 +135,17 @@ function lastLogLine() {
 // ---- status ----------------------------------------------------------------
 
 let proc: ChildProcess | null = null;
-let status: VpnStatus = { state: 'off', phase: 'off', detail: 'VPN belum dinyalakan.', endpoint: '', loc: '', colo: '' };
+let status: VpnStatus = { state: 'off', phase: 'off', detail: 'VPN belum dinyalakan.', endpoint: '', loc: '', colo: '', gate: 'held', preferredCountry: 'JP' };
+let preferredCountry: VpnCountry = 'JP';
+let monitor: ReturnType<typeof setInterval> | null = null;
+let monitorFails = 0;
 let starting: Promise<VpnStatus> | null = null;
 let generation = 0; // bumped by stop()/reset to abort an in-flight start
 
 export function getStatus(): VpnStatus { return status; }
 function setStatus(state: VpnStatus["state"], phase: string, detail: string, extra: Partial<VpnStatus> = {}): void {
-  status = { state, phase, detail, endpoint: status.endpoint || '', loc: '', colo: '', ...extra };
+  status = { state, phase, detail, endpoint: status.endpoint || '', loc: '', colo: '', gate: 'held', preferredCountry, ...extra };
+  if (status.state !== 'on') status.gate = 'held';
 }
 
 function identityPath(userData: string): string { return path.join(userData, 'warp-identity.json'); }
@@ -272,7 +279,7 @@ export function socks5Connect({ proxyHost = '127.0.0.1', proxyPort = VPN_PORT, t
 
 // Fetch Cloudflare trace THROUGH the tunnel; require warp=on/plus.
 // Options exist for unit tests (local fake SOCKS + plain HTTP target).
-export async function verifyTunnel(opts: { proxyPort?: number; targetHost?: string; targetPort?: number; useTls?: boolean; path?: string; timeoutMs?: number } = {}): Promise<{ loc: string; colo: string; warp: string; ip: string }> {
+export async function verifyTunnel(opts: { proxyPort?: number; targetHost?: string; targetPort?: number; useTls?: boolean; path?: string; timeoutMs?: number; requireWarp?: boolean } = {}): Promise<{ loc: string; colo: string; warp: string; ip: string }> {
   const {
     proxyPort = VPN_PORT,
     targetHost = 'www.cloudflare.com',
@@ -280,6 +287,7 @@ export async function verifyTunnel(opts: { proxyPort?: number; targetHost?: stri
     useTls = true,
     path: reqPath = '/cdn-cgi/trace',
     timeoutMs = 6000,
+    requireWarp = true,
   } = opts;
   const raw = await socks5Connect({ proxyPort, targetHost, targetPort, timeoutMs });
   const sock = useTls
@@ -301,7 +309,11 @@ export async function verifyTunnel(opts: { proxyPort?: number; targetHost?: stri
     sock.once('end', () => {
       const body = data.split('\r\n\r\n').slice(1).join('\r\n\r\n');
       const trace = parseTrace(body);
-      if (trace.warp === 'on' || trace.warp === 'plus') done(resolve, trace);
+      if (!requireWarp) {
+        // Proton WireGuard: warp=off is expected; the exit country is the proof.
+        if (trace.loc) done(resolve, trace);
+        else done(reject, new Error('Tunnel terhubung tapi negara keluar tidak terbaca'));
+      } else if (trace.warp === 'on' || trace.warp === 'plus') done(resolve, trace);
       else done(reject, new Error('Tunnel terhubung tapi WARP tidak aktif (warp=' + (trace.warp || '?') + ')'));
     });
   });
@@ -315,7 +327,7 @@ async function verifyWithRetries(userData: string, budgetMs: number, gen: number
   while (Date.now() < deadline) {
     if (gen !== generation) throw new Error('Dibatalkan');
     try {
-      return await verifyTunnel({ timeoutMs: Math.max(1500, Math.min(6000, deadline - Date.now())) });
+      return await verifyTunnel({ timeoutMs: Math.max(1500, Math.min(6000, deadline - Date.now())), requireWarp: false });
     } catch (e) {
       lastError = e as Error;
       appendLog(userData, '[musemulti] verify failed: ' + (e as Error).message);
@@ -407,54 +419,120 @@ async function tryEndpoint(userData: string, bin: string, identity: Identity, en
   return trace;
 }
 
-export async function start(userData: string): Promise<VpnStatus> {
+
+// ---- Proton WireGuard import (v3.2) -----------------------------------------
+// The user downloads a WireGuard config once from their Proton account and imports
+// it here; MuseMulti itself connects it at startup via the bundled wireproxy, so
+// the Proton app never needs to open. Only whitelisted keys survive (no PostUp /
+// scripts), the config text lives in the encrypted vault (main passes it in), and
+// the private key is never logged.
+export interface ProtonConfig { endpoint: string; wireproxyConf: string }
+
+const WG_KEY_RE = /^[A-Za-z0-9+/]{43}=$/;
+export function parseProtonWireGuard(text: unknown): ProtonConfig {
+  if (typeof text !== 'string' || text.length > 16384) throw new Error('Berkas konfigurasi WireGuard tidak terbaca.');
+  const sections: Record<string, Record<string, string>> = {};
+  let current = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/[#;].*$/, '').trim();
+    if (!line) continue;
+    const sec = /^\[([A-Za-z]+)\]$/.exec(line);
+    if (sec) { current = sec[1].toLowerCase(); sections[current] ??= {}; continue; }
+    const kv = /^([A-Za-z]+)\s*=\s*(.+)$/.exec(line);
+    if (kv && current) sections[current][kv[1].toLowerCase()] = kv[2].trim();
+  }
+  const iface = sections['interface'] ?? {};
+  const peer = sections['peer'] ?? {};
+  if (!WG_KEY_RE.test(iface['privatekey'] ?? '')) throw new Error('Konfigurasi tidak punya PrivateKey WireGuard yang valid.');
+  if (!iface['address']) throw new Error('Konfigurasi tidak punya Address.');
+  if (!WG_KEY_RE.test(peer['publickey'] ?? '')) throw new Error('Konfigurasi tidak punya PublicKey peer yang valid.');
+  const endpoint = validEndpoint(peer['endpoint'] ?? '');
+  if (!endpoint) throw new Error('Konfigurasi tidak punya Endpoint yang valid.');
+  const allowed = peer['allowedips'] ?? '0.0.0.0/0, ::/0';
+  if (!allowed.includes('0.0.0.0/0')) throw new Error('AllowedIPs konfigurasi harus mencakup 0.0.0.0/0 agar semua trafik akun lewat VPN.');
+  const lines = [
+    '[Interface]',
+    'PrivateKey = ' + iface['privatekey'],
+    'Address = ' + iface['address'],
+    'DNS = ' + (iface['dns'] || '10.2.0.1'),
+    'MTU = ' + (/^\d{3,4}$/.test(iface['mtu'] ?? '') ? iface['mtu'] : '1280'),
+    '',
+    '[Peer]',
+    'PublicKey = ' + peer['publickey'],
+  ];
+  if (WG_KEY_RE.test(peer['presharedkey'] ?? '')) lines.push('PresharedKey = ' + peer['presharedkey']);
+  lines.push(
+    'AllowedIPs = ' + allowed,
+    'Endpoint = ' + endpoint,
+    'PersistentKeepalive = 25',
+    '',
+    '[Socks5]',
+    'BindAddress = 127.0.0.1:' + VPN_PORT,
+    '',
+  );
+  return { endpoint, wireproxyConf: lines.join('\n') };
+}
+
+async function tryProton(userData: string, bin: string, cfg: ProtonConfig, gen: number) {
+  fs.writeFileSync(confPath(userData), cfg.wireproxyConf, { mode: 0o600 });
+  appendLog(userData, '[musemulti] connecting Proton WireGuard endpoint ' + cfg.endpoint + ' (country ' + preferredCountry + ')');
+  proc = spawnWireproxy(userData, bin);
+  const up = await waitPort(5000);
+  if (gen !== generation) throw new Error('Dibatalkan');
+  if (!up) throw new Error('wireproxy tidak membuka port lokal ' + VPN_PORT);
+  return verifyWithRetries(userData, 20000, gen);
+}
+
+export async function start(userData: string, opts: { preferredCountry?: unknown; protonConfig?: string | null } = {}): Promise<VpnStatus> {
+  preferredCountry = normalizeVpnCountry(opts.preferredCountry ?? preferredCountry);
   if (proc && !proc.killed && status.state === 'on') return status;
   if (starting) return starting;
   const gen = generation;
   starting = (async () => {
     try {
       await killProc();
-      const identity = await loadOrRegister(userData);
-      if (gen !== generation) throw new Error('Dibatalkan');
+      if (!opts.protonConfig) {
+        throw new Error(
+          'Akun ditahan: konfigurasi WireGuard Proton negara ' + preferredCountry + ' belum diimpor. '
+          + 'Impor sekali di Pengaturan › VPN (unduh berkas WireGuard dari akun Proton), sesudah itu MuseMulti menyambungkan VPN sendiri saat startup — aplikasi Proton tidak perlu dibuka.',
+        );
+      }
+      const cfg = parseProtonWireGuard(opts.protonConfig);
       const bin = binaryPath();
       if (!fs.existsSync(bin)) throw new Error('Komponen VPN (wireproxy.exe) tidak ditemukan di paket aplikasi.');
-      const registered = identity.config.peers[0].endpoint && identity.config.peers[0].endpoint.host;
-      const candidates = endpointCandidates(registered, identity.lastEndpoint);
-      let lastError: Error | null = null;
-      for (let i = 0; i < candidates.length; i++) {
-        if (gen !== generation) throw new Error('Dibatalkan');
-        const endpoint = candidates[i];
-        setStatus('starting', 'starting',
-          'Menyalakan tunnel VPN (endpoint ' + endpoint + ', percobaan ' + (i + 1) + '/' + candidates.length + ')...',
-          { endpoint });
-        try {
-          const trace = await tryEndpoint(userData, bin, identity, endpoint, gen);
-          if (identity.lastEndpoint !== endpoint) {
-            identity.lastEndpoint = endpoint;
-            try { saveIdentity(userData, identity); } catch (_) { /* best-effort */ }
-          }
-          appendLog(userData, '[musemulti] handshake OK via ' + endpoint
-            + ' loc=' + trace.loc + ' colo=' + trace.colo + ' warp=' + trace.warp);
-          setStatus('on', 'on',
-            'VPN bawaan nyala via ' + endpoint + ' — negara keluar ' + trace.loc + ' (' + trace.colo + ').',
-            { endpoint, loc: trace.loc, colo: trace.colo });
-          return status;
-        } catch (e) {
-          if (gen !== generation) throw e;
-          lastError = e as Error;
-          appendLog(userData, '[musemulti] endpoint ' + endpoint + ' failed: ' + (e as Error).message);
-          await killProc();
-        }
+      setStatus('starting', 'starting',
+        'Menyambungkan VPN Proton ' + preferredCountry + ' di dalam MuseMulti (endpoint ' + cfg.endpoint + ')...',
+        { endpoint: cfg.endpoint });
+      let trace;
+      try {
+        trace = await tryProton(userData, bin, cfg, gen);
+      } catch (e) {
+        await killProc();
+        const hint = lastLogLine();
+        throw new Error(
+          'VPN Proton ' + preferredCountry + ' gagal tersambung, akun ditahan. Kemungkinan UDP keluar diblokir ISP/router/firewall, '
+          + 'atau konfigurasi kedaluwarsa/dicabut di akun Proton. Coba impor ulang konfigurasi WireGuard negara ' + preferredCountry + '.'
+          + (hint ? ' Log terakhir: ' + hint : '') + ' (' + (e as Error).message + ')',
+        );
       }
-      const hint = lastLogLine();
-      throw new Error(
-        'Handshake VPN gagal di semua endpoint (' + candidates.length + ' dicoba). '
-        + 'Kemungkinan UDP keluar diblokir ISP/router/firewall, atau identitas WARP ditolak. '
-        + 'Coba: izinkan MuseMulti/wireproxy di Windows Firewall, klik "Daftar ulang VPN", '
-        + 'Detail di log VPN (Settings > VPN).'
-        + (hint ? ' Log terakhir: ' + hint : '')
-        + (lastError ? ' (' + lastError.message + ')' : ''),
-      );
+      // Gate: only the chosen country's verified exit opens accounts. Killing the
+      // tunnel fails every account session closed (dead SOCKS5): no login/generation
+      // can slip out through ID or anywhere else.
+      const verdict = evaluateExit(trace.loc);
+      if (!verdict.open || verdict.loc !== preferredCountry) {
+        appendLog(userData, '[musemulti] exit gate held: loc=' + (trace.loc || '?') + ' colo=' + trace.colo + ' wanted=' + preferredCountry);
+        await killProc();
+        throw new Error(
+          'Gerbang VPN menahan akun: negara keluar terverifikasi ' + (trace.loc || '?') + ', bukan ' + preferredCountry + '. '
+          + 'Akun warga tidak disambungkan dan tidak bisa login/generate. Impor konfigurasi WireGuard Proton negara ' + preferredCountry + ' yang benar di Pengaturan › VPN.',
+        );
+      }
+      appendLog(userData, '[musemulti] Proton handshake OK via ' + cfg.endpoint + ' loc=' + trace.loc + ' colo=' + trace.colo);
+      setStatus('on', 'on',
+        'VPN Proton ' + trace.loc + ' tersambung di dalam MuseMulti — negara keluar terverifikasi ' + trace.loc + ' (' + trace.colo + '), gerbang akun terbuka.',
+        { endpoint: cfg.endpoint, loc: trace.loc, colo: trace.colo, gate: 'open' });
+      startMonitor(userData);
+      return status;
     } catch (e) {
       if (gen === generation) {
         setStatus('error', 'error', (e as Error).message || String(e));
@@ -466,7 +544,38 @@ export async function start(userData: string): Promise<VpnStatus> {
   return starting;
 }
 
+function stopMonitor(): void { if (monitor) { clearInterval(monitor); monitor = null; } monitorFails = 0; }
+
+// While the gate is open, re-verify the exit every minute: if Proton drops underneath
+// and the exit slides to ID (or anywhere but JP/SG), kill the tunnel at once so account
+// sessions fail closed instead of continuing on the wrong country.
+function startMonitor(userData: string): void {
+  stopMonitor();
+  monitor = setInterval(() => {
+    if (status.state !== 'on') return;
+    void verifyTunnel({ timeoutMs: 6000, requireWarp: false }).then((trace) => {
+      const verdict = evaluateExit(trace.loc);
+      const exact = verdict.open && verdict.loc === preferredCountry;
+      if (!exact) {
+        appendLog(userData, '[musemulti] exit gate closed by monitor: loc=' + (trace.loc || '?'));
+        noteFailure('Gerbang VPN menahan akun: negara keluar berubah jadi ' + (trace.loc || '?') + ', bukan ' + preferredCountry + '. Akun ditahan — sambungkan ulang VPN Proton di dalam MuseMulti.');
+        return;
+      }
+      monitorFails = 0;
+      if (status.loc !== trace.loc || status.colo !== trace.colo) {
+        setStatus('on', 'on', status.detail, { endpoint: status.endpoint, loc: trace.loc, colo: trace.colo, gate: 'open' });
+      }
+    }).catch((e) => {
+      monitorFails++;
+      appendLog(userData, '[musemulti] monitor verify failed (' + monitorFails + '): ' + (e as Error).message);
+      if (monitorFails >= 2) noteFailure('Tunnel VPN tidak meneruskan trafik lagi. Akun ditahan — nyalakan ulang VPN.');
+    });
+  }, 60_000);
+  if (typeof monitor === 'object' && 'unref' in monitor) monitor.unref();
+}
+
 export function stop(): void {
+  stopMonitor();
   generation++;
   setStatus('off', 'off', 'VPN dimatikan.');
   const child = proc;
@@ -474,16 +583,18 @@ export function stop(): void {
   if (child && !child.killed) { try { child.kill(); } catch (_) { /* gone */ } }
 }
 
-export async function restart(userData: string): Promise<VpnStatus> {
+export async function restart(userData: string, opts: { preferredCountry?: unknown; protonConfig?: string | null } = {}): Promise<VpnStatus> {
+  stopMonitor();
   generation++;
   await killProc();
-  return start(userData);
+  return start(userData, opts);
 }
 
 // Main-process trace check failed despite status 'on': mark down and kill
 // the tunnel so the next start re-runs verification/rotation instead of
 // trusting a stale 'on'.
 export function noteFailure(detail?: string): void {
+  stopMonitor();
   generation++;
   const child = proc;
   proc = null;
@@ -493,7 +604,8 @@ export function noteFailure(detail?: string): void {
 
 // Delete the cached free WARP identity and re-register fresh, then start
 // with endpoint rotation. Accounts/logins are untouched (separate data).
-export async function resetIdentity(userData: string): Promise<VpnStatus> {
+export async function resetIdentity(userData: string, opts: { preferredCountry?: unknown; protonConfig?: string | null } = {}): Promise<VpnStatus> {
+  stopMonitor();
   generation++;
   await killProc();
   for (const p of [identityPath(userData), confPath(userData)]) {
@@ -501,6 +613,6 @@ export async function resetIdentity(userData: string): Promise<VpnStatus> {
   }
   appendLog(userData, '[musemulti] WARP identity reset by user; re-registering');
   setStatus('starting', 'registering', 'Mendaftarkan ulang identitas VPN...');
-  return start(userData);
+  return start(userData, opts);
 }
 

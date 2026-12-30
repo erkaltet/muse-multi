@@ -74,6 +74,7 @@ export function defaultSettings(libraryDir: string): Settings {
     autoApproveOff: "",
     hideEmail: false,
     theme: "succubus",
+    vpnCountry: "JP",
     overloadRetryMax: 10,
     overloadRetryDelaySec: 120,
   };

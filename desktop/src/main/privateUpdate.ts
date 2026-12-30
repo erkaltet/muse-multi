@@ -18,6 +18,8 @@ export interface PrivateUpdateResult {
   updateAvailable: boolean;
   releaseUrl: string | null;
   assetName: string | null;
+  /** GitHub release body (changelog) shown in the app's update check. */
+  releaseNotes: string | null;
   hasToken: boolean;
   /** Clear Indonesian explanation for the UI when status is not "ok" (never contains the token). */
   message: string | null;
@@ -53,6 +55,7 @@ interface ReleaseShape {
   tag_name?: unknown;
   html_url?: unknown;
   assets?: unknown;
+  body?: unknown;
 }
 
 /** Parses a GitHub "latest release" answer into the check result (pure; mock-fetch tested). */
@@ -64,7 +67,7 @@ function parseLatestReleaseCore(raw: unknown, current: string): Omit<PrivateUpda
   const r = (raw ?? {}) as ReleaseShape;
   const latest = normalizeReleaseTag(r.tag_name);
   if (!latest) {
-    return { status: "error", current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, message: "Rilis terbaru di GitHub tidak terbaca versinya" };
+    return { status: "error", current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, releaseNotes: null, message: "Rilis terbaru di GitHub tidak terbaca versinya" };
   }
   const releaseUrl = typeof r.html_url === "string" && r.html_url.startsWith("https://github.com/") ? r.html_url : null;
   const assets = Array.isArray(r.assets) ? r.assets.filter((a): a is { name: string } => !!a && typeof (a as { name?: unknown }).name === "string") : [];
@@ -77,6 +80,7 @@ function parseLatestReleaseCore(raw: unknown, current: string): Omit<PrivateUpda
     updateAvailable: isNewer(latest, current),
     releaseUrl,
     assetName: asset?.name ?? null,
+    releaseNotes: typeof r.body === "string" && r.body.trim() ? r.body.trim().slice(0, 8000) : null,
     message: null,
   };
 }
@@ -126,6 +130,7 @@ export class PrivateUpdateService {
         updateAvailable: false,
         releaseUrl: null,
         assetName: null,
+        releaseNotes: null,
         hasToken: false,
         message: `perlu token: repo ${PRIVATE_REPO} privat, isi token GitHub dulu untuk cek update`,
       });
@@ -141,7 +146,7 @@ export class PrivateUpdateService {
         },
       });
     } catch {
-      return withAliases({ status: "error", current: this.current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, hasToken: true, message: "Tidak bisa menghubungi GitHub; cek koneksi lalu coba lagi" });
+      return withAliases({ status: "error", current: this.current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, releaseNotes: null, hasToken: true, message: "Tidak bisa menghubungi GitHub; cek koneksi lalu coba lagi" });
     }
     if (res.status === 401 || res.status === 403 || res.status === 404) {
       // A private repo answers 404 to a token without access: that is a token problem, said plainly.
@@ -152,18 +157,19 @@ export class PrivateUpdateService {
         updateAvailable: false,
         releaseUrl: null,
         assetName: null,
+        releaseNotes: null,
         hasToken: true,
         message: `perlu token yang bisa membaca repo ${PRIVATE_REPO}; token tersimpan ditolak atau tidak punya akses`,
       });
     }
     if (!res.ok) {
-      return withAliases({ status: "error", current: this.current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, hasToken: true, message: `GitHub menjawab ${res.status}; coba lagi nanti` });
+      return withAliases({ status: "error", current: this.current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, releaseNotes: null, hasToken: true, message: `GitHub menjawab ${res.status}; coba lagi nanti` });
     }
     let raw: unknown;
     try {
       raw = await res.json();
     } catch {
-      return withAliases({ status: "error", current: this.current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, hasToken: true, message: "Jawaban GitHub tidak terbaca" });
+      return withAliases({ status: "error", current: this.current, latest: null, updateAvailable: false, releaseUrl: null, assetName: null, releaseNotes: null, hasToken: true, message: "Jawaban GitHub tidak terbaca" });
     }
     return { ...parseLatestRelease(raw, this.current), hasToken: true };
   }

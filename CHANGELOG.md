@@ -5,6 +5,17 @@ Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo privat:
 
 <!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->
 
+## 3.2.0 — 2026-12-30
+
+- VPN exit-country gate: warga accounts only connect when the verified exit country is JP or SG — never ID. A wrong or unverified exit holds every account (no login, no generation) with a clear warning, and the exit is re-verified every minute while connected. Import a Proton WireGuard config once in Settings › VPN (JP default, or SG): MuseMulti connects the VPN itself at startup, the Proton app never needs to open.
+- New separate Full black theme (Gelap Succubus stays), and the Windows title bar now follows the theme instead of staying white when maximised or fullscreen.
+- Changelog everywhere: CHANGELOG.md is complete again (including 3.1.1), GitHub releases carry these notes, and the in-app update check shows what's new. Sessions, employees, tasks, tunnel and keys carry over by extracting the zip over the old folder.
+
+## 3.1.1 — 2026-12-30
+
+- Reference images on warga tasks: attach up to 10 images to a staff task or task reply (POST /v1/references, then attachments on the task), so reference pictures reach the employee directly.
+- Stay-in-tray is now a setting (default on): closing or minimising the window keeps MuseMulti, the tunnel and the VPN running in the tray; quit from the tray menu.
+
 ## 3.1.0 — 2026-12-30
 
 - Bahasa Indonesia is now the main UI language and the dark Succubus theme is the default (Light and Follow Windows are available). The app is rebranded MuseMulti throughout.

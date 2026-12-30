@@ -13,9 +13,12 @@ export interface VpnStatus {
   endpoint: string;
   loc: string;
   colo: string;
+  gate?: string;
+  preferredCountry?: string;
+  importedCountries?: string[];
 }
 
-export const vpnOn = (vpn: VpnStatus | null): boolean => vpn?.state === "on";
+export const vpnOn = (vpn: VpnStatus | null): boolean => vpn?.state === "on" && vpn?.gate !== "held";
 
 /** Exit place as Settings shows it: "JP (NRT)", or just the country when the colo is unknown. */
 export const vpnExit = (vpn: VpnStatus | null): string => (vpn?.loc ? (vpn.colo ? `${vpn.loc} (${vpn.colo})` : vpn.loc) : "");
