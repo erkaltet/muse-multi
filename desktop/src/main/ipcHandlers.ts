@@ -512,6 +512,9 @@ export class IpcDispatcher {
       case "update.checkPrivate":
         if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
         return this.opts.privateUpdate.check();
+      case "update.installPrivate":
+        if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
+        return this.opts.privateUpdate.install();
       case "update.setToken":
         if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
         return this.opts.privateUpdate.setToken((a.token as string | null) ?? null);

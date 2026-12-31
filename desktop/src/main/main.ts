@@ -50,7 +50,8 @@ import { titleBarColors } from "../shared/titleBar";
 import { AutoApproveService } from "./autoApproveService";
 import { appMenuRoles, autostartEntry, LINUX_DESKTOP_FILE, linuxLaunchTarget, loginItemSettings, secretBackend, secretsEncrypted, startHidden as argvStartHidden, trayScaleFactor } from "../shared/platform";
 import { applyPendingRestore, applyPendingVaultRestore, BackupService } from "./backup";
-import { PrivateUpdateService } from "./privateUpdate";
+import { PrivateUpdateService, installRootForExe } from "./privateUpdate";
+import { consoleLaunchArgs } from "../shared/updates";
 import { toastId } from "./toastId";
 import { buildToastXml, launchArgument, resolveNoticeRoute, routeFromActivation, routeFromArgv, runFromActivation, TOAST_ACTIVATOR_CLSID } from "./toast";
 import { parseReducedMotion, parseTransparency } from "./winDisplay";
@@ -1150,7 +1151,34 @@ async function boot(): Promise<void> {
     openFileDialog: () => shellOps.openFileDialog("backup"),
     log: (l, scope, m, d) => logger.log(l, scope, m, d),
   });
-  const privateUpdate = new PrivateUpdateService(vault, app.getVersion(), (url, init) => net.fetch(url, init));
+  const privateUpdate = new PrivateUpdateService(vault, app.getVersion(), (url, init) => net.fetch(url, init), {
+    inFlight: () => coord.inFlightCount(),
+    stagingDir: path.join(paths.local, "updates", "private"),
+    extractZip: (zipPath, dest) =>
+      new Promise<void>((resolve, reject) => {
+        const ps = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        const quote = (v: string) => "'" + v.replaceAll("'", "''") + "'";
+        execFile(
+          ps,
+          ["-NoProfile", "-NonInteractive", "-Command", `Expand-Archive -LiteralPath ${quote(zipPath)} -DestinationPath ${quote(dest)} -Force`],
+          { windowsHide: true },
+          (err) => (err ? reject(err) : resolve()),
+        );
+      }),
+    spawnInstaller: (scriptPath, installRoot) => {
+      const ps = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+      const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath, "-CloseRunning", "-Gui", "-InstallRoot", installRoot];
+      const line = consoleLaunchArgs(ps, args);
+      if (!line) throw new Error("install root not launchable");
+      const cmd = process.env.ComSpec ?? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe");
+      const child = spawn(cmd, line, { detached: true, stdio: "ignore", windowsHide: false, windowsVerbatimArguments: true });
+      child.on("error", (e) => logger.log("error", "update", "private installer could not start", { error: String(e) }));
+      child.unref();
+    },
+    installRoot: installRootForExe(process.execPath),
+    quit: () => doQuit(),
+    log: (l, m, d) => logger.log(l as "info", "update", m, d),
+  });
   const dispatcher = new IpcDispatcher(coord, services, shellOps, {
     testMode: TEST,
     log: (l, s, m, d) => logger.log(l, s, m, d),

@@ -1152,6 +1152,8 @@ export default {
   "Token GitHub (tuỳ chọn)": "Token GitHub (opsional)",
   "Lưu token": "Simpan token",
   "Kiểm tra cập nhật ngay": "Periksa pembaruan sekarang",
+  "Tải xuống và cài đặt": "Unduh dan pasang",
+  "Chỉ chạy saat bạn bấm; app tự khởi động lại sau khi cài.": "Hanya jalan saat kamu klik; app restart sendiri setelah terpasang.",
   "Để trống rồi bấm Lưu token là xoá token đã lưu.": "Kosongkan lalu tekan Simpan token untuk menghapus token yang tersimpan.",
   "Đã lưu token GitHub": "Token GitHub disimpan",
   "Đã xoá token GitHub": "Token GitHub dihapus",

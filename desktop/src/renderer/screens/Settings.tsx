@@ -639,6 +639,8 @@ function PrivateUpdateCard() {
   const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<PrivateUpdateResult | null>(null);
+  const [installing, setInstalling] = useState(false);
+  const [installMessage, setInstallMessage] = useState<string | null>(null);
   const saveToken = async () => {
     setSaving(true);
     const r = await act("update.setToken", { token });
@@ -652,6 +654,12 @@ function PrivateUpdateCard() {
     const r = await act<PrivateUpdateResult | null>("update.checkPrivate");
     setChecking(false);
     if (r !== undefined) setResult(r ?? {});
+  };
+  const install = async () => {
+    setInstalling(true);
+    const r = await act<{ message?: string } | null>("update.installPrivate");
+    setInstalling(false);
+    if (r !== undefined) setInstallMessage(r?.message ?? null);
   };
   const available = !!(result?.available ?? result?.updateAvailable);
   const latest = result?.latestVersion ?? result?.version;
@@ -695,6 +703,15 @@ function PrivateUpdateCard() {
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-[10px] bg-ink/5 p-3 font-sans text-sm leading-relaxed text-ink-2" data-selectable>{result.releaseNotes}</pre>
             </div>
           )}
+          {available && !result.message && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="primary" loading={installing} onClick={() => void install()}>
+                {t("Tải xuống và cài đặt")}
+              </Button>
+              <span className="text-sm text-ink-2">{t("Chỉ chạy saat bạn bấm; app tự khởi động lại sau khi cài.")}</span>
+            </div>
+          )}
+          {installMessage && <p className="text-base text-ink">{t(installMessage)}</p>}
           {url && (
             <code className="truncate rounded-[10px] bg-ink/5 px-3 py-2 font-mono text-xs text-ink" data-selectable title={url}>
               {url}

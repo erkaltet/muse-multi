@@ -208,6 +208,8 @@ export const COMMANDS = {
   // one-click passphrase-encrypted backup/restore, and the ruler activity log. Passphrase/token travel only
   // over this IPC from the Settings inputs; main never logs them.
   "update.checkPrivate": z.object({}),
+  // MuseMulti v3.2.2 — the user's own click downloads + checksum-verifies + installs the private release.
+  "update.installPrivate": z.object({}),
   "update.setToken": z.object({ token: z.string().max(512).nullable() }),
   "backup.export": z.object({ passphrase: z.string().min(1).max(256) }),
   "backup.restore": z.object({ passphrase: z.string().min(1).max(256) }),

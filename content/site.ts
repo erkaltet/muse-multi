@@ -33,6 +33,25 @@ export const AUTHOR: Author = {
 /** Newest first. `url = null` keeps the download page in "private beta" mode. */
 export const RELEASES: Release[] = [
 {
+  "version": "3.2.2",
+  "date": "2026-12-31",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "Manual update now installs: when the private-repo check in Settings finds a newer version, a Download and install button appears. Your click downloads the release zip with the saved GitHub token, verifies its SHA-256 against the release checksum file, and only then installs and restarts the app. Nothing checks or downloads on its own.",
+      "vi": "Cập nhật thủ công nay cài được: khi kiểm tra kho riêng trong Cài đặt thấy bản mới, nút Tải xuống và cài đặt hiện ra. Cú bấm của bạn tải zip bản phát hành bằng token GitHub đã lưu, kiểm SHA-256 với tệp checksum của bản phát hành, khớp mới cài và khởi động lại app. Không có gì tự kiểm tra hay tự tải.",
+      "id": "Update manual sekarang bisa memasang: saat cek repo privat di Pengaturan menemukan versi baru, tombol Unduh dan pasang muncul. Klik kamu mengunduh zip rilis memakai token GitHub tersimpan, memverifikasi SHA-256-nya dengan berkas checksum rilis, dan hanya bila cocok app dipasang lalu restart sendiri. Tidak ada cek berkala, tidak ada unduh diam-diam."
+    },
+    {
+      "en": "Install is refused while warga tasks are running, and a failed download or checksum leaves the current version untouched. Sessions, employees, tasks, tunnel, keys and VPN config carry over; this 3.2.2 itself is still extracted manually once, the button serves later versions.",
+      "vi": "Cài đặt bị từ chối khi việc của tài khoản phụ đang chạy, tải lỗi hay checksum sai thì bản hiện tại giữ nguyên. Phiên, nhân viên, việc, đường hầm, khoá và cấu hình VPN giữ nguyên; riêng bản 3.2.2 này vẫn giải nén thủ công một lần, nút dùng cho các bản sau.",
+      "id": "Pemasangan ditolak selama tugas warga berjalan, dan unduhan/checksum yang gagal membuat versi sekarang tetap utuh. Sesi, karyawan, tugas, tunnel, key, dan config VPN tetap terbawa; v3.2.2 ini sendiri tetap diextract manual sekali, tombolnya untuk versi sesudahnya."
+    }
+  ]
+},
+{
   "version": "3.2.1",
   "date": "2026-12-31",
   "bytes": null,

@@ -1151,6 +1151,8 @@ export default {
   "Token GitHub (tuỳ chọn)": "GitHub 令牌（可选）",
   "Lưu token": "保存令牌",
   "Kiểm tra cập nhật ngay": "立即检查更新",
+  "Tải xuống và cài đặt": "下载并安装",
+  "Chỉ chạy saat bạn bấm; app tự khởi động lại sau khi cài.": "仅在您点击时运行；安装后应用会自动重启。",
   "Để trống rồi bấm Lưu token là xoá token đã lưu.": "留空并点击“保存令牌”即可删除已保存的令牌。",
   "Đã lưu token GitHub": "GitHub 令牌已保存",
   "Đã xoá token GitHub": "GitHub 令牌已删除",

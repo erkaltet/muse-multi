@@ -1112,6 +1112,8 @@ export default {
   "Token GitHub (tuỳ chọn)": "GitHub トークン（任意）",
   "Lưu token": "トークンを保存",
   "Kiểm tra cập nhật ngay": "今すぐアップデートを確認",
+  "Tải xuống và cài đặt": "ダウンロードしてインストール",
+  "Chỉ chạy saat bạn bấm; app tự khởi động lại sau khi cài.": "クリックしたときだけ実行され、インストール後にアプリが再起動します。",
   "Để trống rồi bấm Lưu token là xoá token đã lưu.": "空のまま「トークンを保存」を押すと、保存済みのトークンを削除します。",
   "Đã lưu token GitHub": "GitHub トークンを保存しました",
   "Đã xoá token GitHub": "GitHub トークンを削除しました",

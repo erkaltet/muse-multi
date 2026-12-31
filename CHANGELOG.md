@@ -5,6 +5,11 @@ Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo privat:
 
 <!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->
 
+## 3.2.2 — 2026-12-31
+
+- Manual update now installs: when the private-repo check in Settings finds a newer version, a Download and install button appears. Your click downloads the release zip with the saved GitHub token, verifies its SHA-256 against the release checksum file, and only then installs and restarts the app. Nothing checks or downloads on its own.
+- Install is refused while warga tasks are running, and a failed download or checksum leaves the current version untouched. Sessions, employees, tasks, tunnel, keys and VPN config carry over; this 3.2.2 itself is still extracted manually once, the button serves later versions.
+
 ## 3.2.1 — 2026-12-31
 
 - Fixed adding a second account: the Add account dialog now shows the shared VPN (already used by the first account) as an explicit sharing choice, and Continue to sign in lights up once you pick it. In 3.2.0 that choice was missing, so the button stayed grey forever.
