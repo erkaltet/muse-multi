@@ -33,6 +33,25 @@ export const AUTHOR: Author = {
 /** Newest first. `url = null` keeps the download page in "private beta" mode. */
 export const RELEASES: Release[] = [
 {
+  "version": "3.2.1",
+  "date": "2026-12-31",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "Fixed adding a second account: the Add account dialog now shows the shared VPN (already used by the first account) as an explicit sharing choice, and Continue to sign in lights up once you pick it. In 3.2.0 that choice was missing, so the button stayed grey forever.",
+      "vi": "Sửa lỗi thêm tài khoản thứ hai: hộp thoại Thêm tài khoản nay hiện VPN chung (đang dùng cho tài khoản đầu) thành lựa chọn dùng chung rõ ràng, nút Tiếp tục đăng nhập sáng lên khi chọn. Ở 3.2.0 lựa chọn này thiếu nên nút xám mãi.",
+      "id": "Perbaikan tambah akun kedua: dialog Tambah akun sekarang menampilkan VPN bersama (yang sudah dipakai akun pertama) sebagai pilihan berbagi yang jelas, dan tombol Lanjutkan untuk masuk nyala setelah dipilih. Di 3.2.0 pilihan itu tidak ada, jadi tombolnya abu selamanya."
+    },
+    {
+      "en": "Nothing else changes: the new account goes through the same fail-closed JP/SG exit-country gate (never ID, never direct), and sessions, employees, tasks, tunnel and keys carry over by extracting the zip over the old folder.",
+      "vi": "Không đổi gì khác: tài khoản mới vẫn qua cùng cổng nước ra JP/SG đóng-khi-sai (không bao giờ ID, không trực tiếp), phiên, nhân viên, việc, đường hầm và khoá giữ nguyên khi giải nén đè thư mục cũ.",
+      "id": "Tidak ada yang lain berubah: akun baru tetap lewat gerbang negara keluar JP/SG fail-closed yang sama (tidak pernah ID, tidak pernah direct), dan sesi, karyawan, tugas, tunnel, serta key tetap utuh dengan extract zip menimpa folder lama."
+    }
+  ]
+},
+{
   "version": "3.2.0",
   "date": "2026-12-30",
   "bytes": null,

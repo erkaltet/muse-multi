@@ -5,6 +5,11 @@ Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo privat:
 
 <!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->
 
+## 3.2.1 — 2026-12-31
+
+- Fixed adding a second account: the Add account dialog now shows the shared VPN (already used by the first account) as an explicit sharing choice, and Continue to sign in lights up once you pick it. In 3.2.0 that choice was missing, so the button stayed grey forever.
+- Nothing else changes: the new account goes through the same fail-closed JP/SG exit-country gate (never ID, never direct), and sessions, employees, tasks, tunnel and keys carry over by extracting the zip over the old folder.
+
 ## 3.2.0 — 2026-12-30
 
 - VPN exit-country gate: warga accounts only connect when the verified exit country is JP or SG — never ID. A wrong or unverified exit holds every account (no login, no generation) with a clear warning, and the exit is re-verified every minute while connected. Import a Proton WireGuard config once in Settings › VPN (JP default, or SG): MuseMulti connects the VPN itself at startup, the Proton app never needs to open.

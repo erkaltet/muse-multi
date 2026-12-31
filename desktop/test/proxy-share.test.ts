@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { namesSummary, proxyChoices, proxyUsers, suggestProxy, usedProxyCount } from "../src/shared/proxyShare";
+import { addAccountProxyChoices, namesSummary, proxyChoices, proxyUsers, suggestProxy, usedProxyCount } from "../src/shared/proxyShare";
 import { makeHarness, seedAccounts, settle, textJob, type Harness } from "./helpers";
 
 // Build 3.2 spec R142–R147 — a proxy may serve several accounts; everyone can see who uses it.
@@ -44,6 +44,25 @@ describe("proxy choices and labels — AC-PRXS-08", () => {
     expect(suggestProxy(proxies, accounts)?.id).toBe("P04");
     const all = [...accounts, acc("a4", "Mưa", "P03", 4), acc("a5", "Trăng", "P04", 5)];
     expect(suggestProxy(proxies, all)).toBeNull();
+  });
+});
+
+describe("add-account choices — v3.2.1 shared-VPN sharing", () => {
+  const shared = { id: "VPN", label: "VPN chung (WARP)", health: "healthy", latencyMs: 10, scheme: "socks5", host: "127.0.0.1", port: 40001 };
+  const muse1 = [acc("a1", "Muse1", "VPN", 1)];
+
+  it("offers the one healthy shared VPN even though Muse1 already uses it, so sharing is an explicit click", () => {
+    const choices = addAccountProxyChoices([shared], muse1);
+    expect(choices.map((c) => [c.proxy.id, c.users.map((u) => u.alias)])).toEqual([["VPN", ["Muse1"]]]);
+    // …while it is still never pre-chosen for the user (R143): the button stays off until the click.
+    expect(suggestProxy([shared], muse1)).toBeNull();
+  });
+
+  it("never offers an unhealthy shared VPN, the direct entry, or a legacy per-account proxy", () => {
+    const direct = { id: "D", label: "DIRECT", health: "healthy", latencyMs: 1, scheme: "direct", host: "127.0.0.1", port: 9 };
+    const legacy = { id: "L", label: "legacy", health: "healthy", latencyMs: 1, scheme: "http", host: "203.0.113.7", port: 8080 };
+    expect(addAccountProxyChoices([{ ...shared, health: "failed" }, direct, legacy], muse1)).toEqual([]);
+    expect(addAccountProxyChoices([{ ...shared, health: "untested" }], [])).toEqual([]);
   });
 });
 

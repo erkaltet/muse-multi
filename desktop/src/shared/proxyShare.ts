@@ -2,7 +2,7 @@
 // from the accounts (`account.proxyId`, the one source of truth), so the picker, the account card, the proxy table and
 // the main process always agree. Pure TypeScript (no Electron/DOM) so main, renderer and tests share it.
 
-import { isDirectProxy } from "./directConnection";
+import { isDirectProxy, SHARED_VPN_HOST, SHARED_VPN_PORT } from "./directConnection";
 
 export interface ShareProxy {
   id: string;
@@ -10,6 +10,8 @@ export interface ShareProxy {
   health: string;
   latencyMs: number | null;
   scheme?: string;
+  host?: string;
+  port?: number;
 }
 
 export interface ShareAccount {
@@ -62,6 +64,21 @@ export function proxyChoices<P extends ShareProxy, A extends ShareAccount>(
 export function suggestProxy<P extends ShareProxy>(proxies: readonly P[], accounts: readonly ShareAccount[]): P | null {
   const first = proxyChoices(proxies.filter((p) => !isDirectProxy(p)), accounts, { healthyOnly: true })[0];
   return first && first.users.length === 0 ? first.proxy : null;
+}
+
+/** The one shared-VPN proxy record (local SOCKS5 of the embedded tunnel) every account routes through. */
+export function isSharedVpnProxy(p: ShareProxy): boolean {
+  return p.scheme === "socks5" && p.host === SHARED_VPN_HOST && p.port === SHARED_VPN_PORT;
+}
+
+/**
+ * MuseMulti v3.2.1 — what “Thêm tài khoản” may offer: only the shared VPN, and only while it is healthy.
+ * It stays listed when another account already uses it, so sharing is the user's explicit click (R143);
+ * an unhealthy shared VPN, the direct entry and legacy per-account proxies are never offered, because a new
+ * account must start behind the same fail-closed exit-country gate as every other account.
+ */
+export function addAccountProxyChoices<P extends ShareProxy, A extends ShareAccount>(proxies: readonly P[], accounts: readonly A[]): ProxyChoice<P, A>[] {
+  return proxyChoices(proxies.filter(isSharedVpnProxy), accounts, { healthyOnly: true });
 }
 
 /** Proxies with at least one account (the “assigned” count of the proxy table). */

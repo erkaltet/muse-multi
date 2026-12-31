@@ -6,7 +6,7 @@ import { ALIAS_MAX } from "@shared/constants";
 import { formatNumber, formatTime } from "@shared/format";
 import type { Account, CapabilityKey, Proxy } from "@shared/types";
 import { validateAlias } from "@shared/validate";
-import { namesSummary, proxyUsers, suggestProxy } from "@shared/proxyShare";
+import { addAccountProxyChoices, namesSummary, proxyUsers, suggestProxy } from "@shared/proxyShare";
 import { isDirectProxy } from "@shared/directConnection";
 import { Avatar } from "../components/Avatar";
 import { Band } from "../components/EmployeeBits";
@@ -619,10 +619,9 @@ function StaffBlock({ account: a }: { account: Account }) {
 export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onClose: () => void; inline?: boolean }) {
   const accounts = useUi((s) => s.snap?.accounts ?? []);
   const proxies = useUi((s) => s.snap?.proxies ?? []);
-  const healthy = useMemo(() => proxies.filter((p) => p.health === "healthy"), [proxies]);
-  // The counts in the hint are about real proxies; the opt-in direct connection is listed but never counted or pre-chosen.
-  const healthyReal = useMemo(() => healthy.filter((p) => !isDirectProxy(p)), [healthy]);
-  const freeCount = useMemo(() => healthyReal.filter((p) => !accounts.some((a) => a.proxyId === p.id)).length, [healthyReal, accounts]);
+  // v3.2.1: the only choice offered is the healthy shared VPN — listed even when another account already
+  // uses it, so sharing it is an explicit click; unhealthy/direct/legacy proxies are never offered.
+  const choices = useMemo(() => addAccountProxyChoices(proxies, accounts), [proxies, accounts]);
   const [avatar, setAvatar] = useState(accounts.length % 8);
   const [alias, setAlias] = useState("");
   const [proxyId, setProxyId] = useState<string | null>(null);
@@ -648,7 +647,7 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
     if (!v.ok) return;
     setBusy(true);
     try {
-      const a = await call<Account>("account.add", { alias, avatar, mediaWhenStaffed: media });
+      const a = await call<Account>("account.add", { alias, avatar, proxyId: chosen, mediaWhenStaffed: media });
       onClose();
       if (inline) await call("settings.set", { key: "onboardingStep", value: 4 });
       await call("account.openLogin", { id: a.id });
@@ -666,6 +665,9 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
         <TextInput id="acc-alias" value={alias} maxLength={ALIAS_MAX + 4} onChange={(e) => setAlias(e.target.value)} invalid={touched && !v.ok} data-autofocus />
       </Field>
       <p className="rounded-[12px] bg-ink/4 px-3 py-2.5 text-sm text-ink-2">{t("Tài khoản này đi qua VPN chung (WARP) như mọi tài khoản khác. VPN chưa xanh thì đăng nhập sẽ chờ.")}</p>
+      {choices.length > 0 && (
+        <ProxyPicker proxies={choices.map((c) => c.proxy)} accounts={accounts} value={chosen} onChange={setProxyId} healthyOnly label={t("Proxy")} />
+      )}
       {!inline && (
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" checked={media} onChange={(e) => setMedia(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-ink)]" />
