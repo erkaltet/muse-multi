@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { addAccountProxyChoices, namesSummary, proxyChoices, proxyUsers, suggestProxy, usedProxyCount } from "../src/shared/proxyShare";
+import { addAccountContinueReady, addAccountProxyChoices, namesSummary, proxyChoices, proxyUsers, suggestProxy, usedProxyCount } from "../src/shared/proxyShare";
 import { makeHarness, seedAccounts, settle, textJob, type Harness } from "./helpers";
 
 // Build 3.2 spec R142–R147 — a proxy may serve several accounts; everyone can see who uses it.
@@ -58,11 +58,19 @@ describe("add-account choices — v3.2.1 shared-VPN sharing", () => {
     expect(suggestProxy([shared], muse1)).toBeNull();
   });
 
-  it("never offers an unhealthy shared VPN, the direct entry, or a legacy per-account proxy", () => {
+  it("v3.2.3: still offers the shared VPN while unhealthy (reason shown, not hidden); never direct/legacy", () => {
     const direct = { id: "D", label: "DIRECT", health: "healthy", latencyMs: 1, scheme: "direct", host: "127.0.0.1", port: 9 };
     const legacy = { id: "L", label: "legacy", health: "healthy", latencyMs: 1, scheme: "http", host: "203.0.113.7", port: 8080 };
-    expect(addAccountProxyChoices([{ ...shared, health: "failed" }, direct, legacy], muse1)).toEqual([]);
-    expect(addAccountProxyChoices([{ ...shared, health: "untested" }], [])).toEqual([]);
+    expect(addAccountProxyChoices([{ ...shared, health: "failed" }, direct, legacy], muse1).map((c) => c.proxy.id)).toEqual(["VPN"]);
+    expect(addAccountProxyChoices([{ ...shared, health: "untested" }], []).map((c) => c.proxy.id)).toEqual(["VPN"]);
+  });
+
+  it("v3.2.3: Continue is ready only when the VPN is green — healthy record or live green status", () => {
+    expect(addAccountContinueReady(shared, false)).toBe(true);
+    expect(addAccountContinueReady({ ...shared, health: "failed" }, false)).toBe(false);
+    // The Muse2 block: record still stale-unhealthy, live VPN already green -> Continue must light up.
+    expect(addAccountContinueReady({ ...shared, health: "failed" }, true)).toBe(true);
+    expect(addAccountContinueReady(null, true)).toBe(false);
   });
 });
 
@@ -149,5 +157,35 @@ describe("coordinator with shared proxies", () => {
     expect((await h.coord.removeAccount(A)).removed).toBe(true);
     expect(h.repo.getAccount(B)!.proxyId).toBe(p01);
     expect(h.repo.accountsOnProxy(p01).map((a) => a.alias)).toEqual(["Gió"]);
+  });
+
+  it("v3.2.3: ensureSharedVpnProxy emits proxy on insert and health flip, account on proxyId reassignment", async () => {
+    h = makeHarness();
+    const [a] = await seedAccounts(h, ["Muse1"]);
+    const sharedId = h.repo.getAccount(a)!.proxyId!;
+    // Simulate the stale snapshot: record failed, account pointing elsewhere, renderer hears nothing yet.
+    h.repo.updateProxy(sharedId, { health: "failed" });
+    h.repo.updateAccount(a, { proxyId: null });
+    h.events.length = 0;
+    const p = h.coord.ensureSharedVpnProxy(); // harness has no vpnOn, so healthy wins and flips the record
+    expect(p.health).toBe("healthy");
+    const proxyEvents = h.events.filter((e) => e.type === "proxy").map((e) => e.payload as { id: string; health: string });
+    expect(proxyEvents).toEqual([{ id: sharedId, health: "healthy" }].map((x) => expect.objectContaining(x)));
+    const accountEvents = h.events.filter((e) => e.type === "account").map((e) => e.payload as { id: string; proxyId: string | null });
+    expect(accountEvents.some((e) => e.id === a && e.proxyId === sharedId)).toBe(true);
+    // No change, no event spam on the 1 s tick.
+    h.events.length = 0;
+    h.coord.ensureSharedVpnProxy();
+    expect(h.events.filter((e) => e.type === "proxy")).toEqual([]);
+  });
+
+  it("v3.2.3: a freshly inserted shared-VPN record is emitted so the dialog can offer it", () => {
+    h = makeHarness();
+    h.events.length = 0;
+    // Remove the record the harness may have created, then ensure inserts + emits it.
+    for (const p of h.repo.listProxies()) h.repo.deleteProxy(p.id);
+    const p = h.coord.ensureSharedVpnProxy();
+    const proxyEvents = h.events.filter((e) => e.type === "proxy").map((e) => e.payload as { id: string });
+    expect(proxyEvents.map((e) => e.id)).toContain(p.id);
   });
 });

@@ -10,7 +10,7 @@ export function changelogMarkdown(releases: readonly Release[], siteUrl: string)
   const out: string[] = [
     "# Changelog",
     "",
-    "Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo privat:",
+    "Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo publik:",
     `[${siteUrl.replace(/^https:\/\//, "")}/releases](${siteUrl}/releases).`,
     "",
     "<!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->",

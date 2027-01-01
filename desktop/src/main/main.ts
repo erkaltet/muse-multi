@@ -897,6 +897,7 @@ async function boot(): Promise<void> {
     quitting = true;
     logger.log("info", "app", "quit", { inFlight: coord.inFlightCount() });
     updater.stop();
+    privateUpdate.stopAuto();
     autoApprove.stop();
     vpn.stop();
     tasks.stop();
@@ -1134,6 +1135,7 @@ async function boot(): Promise<void> {
     refreshShortcuts();
     coord.revalidateSessions();
     updater.schedule();
+    privateUpdate.startAuto(); // v3.2.3: automatic update check shortly after open, then every 12 hours
     logger.log("info", "app", "after first frame", { via, ms: Date.now() - t0 });
   };
   // MuseMulti v3.1 — the login item follows the stored setting from this start on (default on, tray).
@@ -1178,6 +1180,16 @@ async function boot(): Promise<void> {
     installRoot: installRootForExe(process.execPath),
     quit: () => doQuit(),
     log: (l, m, d) => logger.log(l as "info", "update", m, d),
+    // v3.2.3 automatic update: Settings toggle (default on), never in test mode, notice before restart.
+    autoEnabled: () => !TEST && coord.settings().autoUpdate !== false,
+    notifyAutoInstall: (version) =>
+      notify({
+        kind: "info",
+        title: `Đang cài MuseMulti ${version}`,
+        body: "Bản mới đã tải và kiểm tra xong. MuseMulti sẽ tự khởi động lại; phiên, việc, đường hầm và khoá giữ nguyên.",
+        route: "/settings/about",
+      }),
+    onAutoStatus: (status) => emit("autoUpdate", status),
   });
   const dispatcher = new IpcDispatcher(coord, services, shellOps, {
     testMode: TEST,

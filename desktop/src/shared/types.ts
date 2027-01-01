@@ -448,6 +448,8 @@ export interface Settings {
   theme: "succubus" | "light" | "black" | "system";
   /** MuseMulti v3.2 — preferred VPN exit country; the gate opens only for JP or SG, never ID. */
   vpnCountry: "JP" | "SG";
+  /** MuseMulti v3.2.3 — automatic update from the public GitHub repo (check/download/install when idle). Default on. */
+  autoUpdate: boolean;
   /** MuseMulti v3.1 — automatic new-task retries when Muse reports model_overloaded (0 = off). */
   overloadRetryMax: number;
   /** MuseMulti v3.1 — pause between overload retries, seconds. */

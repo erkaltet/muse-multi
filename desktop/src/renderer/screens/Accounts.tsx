@@ -6,12 +6,12 @@ import { ALIAS_MAX } from "@shared/constants";
 import { formatNumber, formatTime } from "@shared/format";
 import type { Account, CapabilityKey, Proxy } from "@shared/types";
 import { validateAlias } from "@shared/validate";
-import { addAccountProxyChoices, namesSummary, proxyUsers, suggestProxy } from "@shared/proxyShare";
+import { addAccountContinueReady, addAccountProxyChoices, namesSummary, proxyUsers, suggestProxy } from "@shared/proxyShare";
 import { isDirectProxy } from "@shared/directConnection";
 import { Avatar } from "../components/Avatar";
 import { Band } from "../components/EmployeeBits";
 import { ProxyPicker } from "../components/ProxyPicker";
-import { useVpnStatus, VpnIndicator } from "../components/VpnStatus";
+import { useVpnStatus, vpnOn, VpnIndicator } from "../components/VpnStatus";
 import { Confirm, Dialog, Menu } from "../components/Overlay";
 import { Button, Empty, Field, IconButton, Pill, SectionTitle, Spinner, Switch, TextInput } from "../components/ui";
 import { act, call } from "../lib/api";
@@ -619,9 +619,11 @@ function StaffBlock({ account: a }: { account: Account }) {
 export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onClose: () => void; inline?: boolean }) {
   const accounts = useUi((s) => s.snap?.accounts ?? []);
   const proxies = useUi((s) => s.snap?.proxies ?? []);
-  // v3.2.1: the only choice offered is the healthy shared VPN — listed even when another account already
-  // uses it, so sharing it is an explicit click; unhealthy/direct/legacy proxies are never offered.
+  // v3.2.1: the only choice offered is the shared VPN — listed even when another account already uses
+  // it, so sharing it is an explicit click; direct/legacy proxies are never offered. v3.2.3: it stays
+  // listed while the VPN is not green yet, with the reason shown, instead of vanishing (Muse2 block).
   const choices = useMemo(() => addAccountProxyChoices(proxies, accounts), [proxies, accounts]);
+  const vpn = useVpnStatus();
   const [avatar, setAvatar] = useState(accounts.length % 8);
   const [alias, setAlias] = useState("");
   const [proxyId, setProxyId] = useState<string | null>(null);
@@ -642,6 +644,10 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
   const v = validateAlias(alias, accounts.map((a) => a.alias));
   // R144: an unused healthy proxy is chosen for the user; sharing one is always an explicit click.
   const chosen = proxyId ?? suggestProxy(proxies, accounts)?.id ?? null;
+  const chosenProxy = proxies.find((p) => p.id === chosen) ?? null;
+  // v3.2.3: Continue lights up by itself once the VPN turns green (vpn.status polls every 3 s), and a
+  // stale-unhealthy proxy record never blocks it while the live VPN status already says green.
+  const ready = addAccountContinueReady(chosenProxy, vpnOn(vpn));
   const submit = async () => {
     setTouched(true);
     if (!v.ok) return;
@@ -665,8 +671,17 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
         <TextInput id="acc-alias" value={alias} maxLength={ALIAS_MAX + 4} onChange={(e) => setAlias(e.target.value)} invalid={touched && !v.ok} data-autofocus />
       </Field>
       <p className="rounded-[12px] bg-ink/4 px-3 py-2.5 text-sm text-ink-2">{t("Tài khoản này đi qua VPN chung (WARP) như mọi tài khoản khác. VPN chưa xanh thì đăng nhập sẽ chờ.")}</p>
-      {choices.length > 0 && (
-        <ProxyPicker proxies={choices.map((c) => c.proxy)} accounts={accounts} value={chosen} onChange={setProxyId} healthyOnly label={t("Proxy")} />
+      {choices.length > 0 ? (
+        <ProxyPicker proxies={choices.map((c) => c.proxy)} accounts={accounts} value={chosen} onChange={setProxyId} label={t("Proxy")} />
+      ) : (
+        <p className="rounded-[12px] bg-ink/4 px-3 py-2.5 text-sm text-ink-2">{t("VPN chung (WARP)")}</p>
+      )}
+      {!ready && (
+        <p className="rounded-[12px] bg-attention-soft px-3 py-2.5 text-sm text-attention-ink" role="status">
+          {chosen
+            ? t("VPN chung chưa xanh nên chưa đăng nhập được. Đợi VPN xanh (Cài đặt › VPN), nút Tiếp tục sẽ tự sáng lên — không cần đóng hộp thoại này.")
+            : t("Chọn VPN chung ở trên để tiếp tục. VPN chưa xanh thì nút Tiếp tục chờ đến khi VPN xanh.")}
+        </p>
       )}
       {!inline && (
         <label className="flex cursor-pointer items-start gap-3 text-sm">
@@ -684,7 +699,7 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
       <div className="flex flex-col gap-4">
         {body}
         <div className="flex justify-end">
-          <Button variant="primary" onClick={() => void submit()} loading={busy}>
+          <Button variant="primary" onClick={() => void submit()} loading={busy} disabled={!ready}>
             {t("Tiếp tục đăng nhập")}
           </Button>
         </div>
@@ -701,7 +716,7 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
           <Button variant="ghost" onClick={onClose}>
             {t("Huỷ")}
           </Button>
-          <Button variant="primary" onClick={() => void submit()} loading={busy} disabled={!chosen}>
+          <Button variant="primary" onClick={() => void submit()} loading={busy} disabled={!ready}>
             {t("Tiếp tục đăng nhập")}
           </Button>
         </>

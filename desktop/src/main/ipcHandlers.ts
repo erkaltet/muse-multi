@@ -475,6 +475,8 @@ export class IpcDispatcher {
         const v = SETTINGS_VALIDATORS[key]?.safeParse(a.value);
         if (!v?.success) throw new CommandError("Giá trị cài đặt không hợp lệ");
         if (key === "launchAtLogin") this.sh.setLoginItem(!!v.data);
+        // v3.2.3: switching automatic update on checks now, not at the next 12-hour tick.
+        if (key === "autoUpdate" && v.data === true) this.opts.privateUpdate?.kickAuto();
         if (key === "concurrencyUiPages" && Number(v.data) > c.settings().globalConcurrency) throw new CommandError("Số trang giao diện không được lớn hơn tổng việc cùng lúc");
         return c.setSetting(key, v.data as never);
       }
@@ -518,6 +520,12 @@ export class IpcDispatcher {
       case "update.setToken":
         if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
         return this.opts.privateUpdate.setToken((a.token as string | null) ?? null);
+      case "update.autoStatus":
+        if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
+        return this.opts.privateUpdate.autoStatus();
+      case "update.dismissAutoJustUpdated":
+        if (!this.opts.privateUpdate) throw new CommandError("Kiểm tra bản mới chưa sẵn sàng", "unavailable");
+        return this.opts.privateUpdate.dismissJustUpdated();
 
       // ---------- agent API (§4.8)
       case "api.status":

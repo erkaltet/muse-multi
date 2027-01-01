@@ -384,4 +384,6 @@ export default {
   "VPN chung chưa được xác minh": "Shared VPN not verified yet",
   "VPN chung chưa sẵn sàng — mở Cài đặt › VPN, đợi xanh rồi thử lại": "Shared VPN is not ready — open Settings › VPN, wait for green, then try again",
   "Tệp đính kèm không hợp lệ (tối đa 10 mã tham chiếu)": "添付が無効です（参照 id は最大10件）",
+  "Đang cài MuseMulti {version}": "MuseMulti {version} をインストール中",
+  "Bản mới đã tải và kiểm tra xong. MuseMulti sẽ tự khởi động lại; phiên, việc, đường hầm và khoá giữ nguyên.": "新しいバージョンのダウンロードと検証が完了しました。MuseMulti は自動で再起動します。セッション、ジョブ、トンネル、キーはそのまま保持されます。",
 } satisfies Catalog;

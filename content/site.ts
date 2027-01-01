@@ -33,6 +33,25 @@ export const AUTHOR: Author = {
 /** Newest first. `url = null` keeps the download page in "private beta" mode. */
 export const RELEASES: Release[] = [
 {
+  "version": "3.2.3",
+  "date": "2027-01-02",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "Fixed adding a second account for real: the Add account dialog now always shows the shared-VPN choice, says clearly why Continue is waiting while the VPN is not green, and Continue lights up by itself once the VPN turns green — no need to close and reopen the dialog. VPN health changes now reach the interface immediately instead of leaving it with a stale status while the first account already showed green.",
+      "vi": "Sửa dứt điểm lỗi thêm tài khoản thứ hai: hộp thoại Thêm tài khoản nay luôn hiện lựa chọn VPN chung, nói rõ vì sao nút Tiếp tục còn chờ khi VPN chưa xanh, và nút tự sáng lên khi VPN xanh — không cần đóng mở lại hộp thoại. Thay đổi trạng thái VPN nay tới giao diện ngay, không còn để giao diện giữ trạng thái cũ trong khi tài khoản đầu đã xanh.",
+      "id": "Perbaikan tuntas tambah akun kedua: dialog Tambah akun sekarang selalu menampilkan pilihan VPN bersama, menjelaskan dengan jelas kenapa tombol Lanjutkan masih menunggu selama VPN belum hijau, dan tombolnya nyala sendiri begitu VPN hijau — tidak perlu tutup-buka dialog. Perubahan status sehat VPN sekarang langsung sampai ke tampilan, tidak lagi tertinggal status lama padahal akun pertama sudah hijau."
+    },
+    {
+      "en": "Automatic update, on by default: MuseMulti checks the public GitHub repo when the app opens and every 12 hours, downloads and SHA-256-verifies a newer release in the background, then installs and restarts only while no job or generation is running — while work runs it waits, never interrupts. You get a notice before the restart and the changelog after it; the Settings toggle turns it fully manual again. No token is needed any more. Sessions, employees, tasks, tunnel, keys and VPN config carry over; this 3.2.3 itself is installed manually one last time (Settings download button or extract), automatic update serves later versions. The upstream Muse4AI updater stays off.",
+      "vi": "Cập nhật tự động, mặc định bật: MuseMulti kiểm tra kho GitHub công khai khi mở app và mỗi 12 giờ, tải và kiểm SHA-256 bản mới ở nền, rồi chỉ cài và khởi động lại khi không có việc hay tạo ảnh/video nào đang chạy — đang có việc thì chờ, không bao giờ cắt ngang. Bạn nhận thông báo trước khi khởi động lại và xem nhật ký thay đổi sau đó; công tắc trong Cài đặt tắt là quay về thủ công hoàn toàn. Không cần token nữa. Phiên, nhân viên, việc, đường hầm, khoá và cấu hình VPN giữ nguyên; riêng bản 3.2.3 này cài thủ công lần cuối (nút tải trong Cài đặt hoặc giải nén), cập nhật tự động dùng cho các bản sau. Trình cập nhật Muse4AI gốc vẫn tắt.",
+      "id": "Update otomatis, default nyala: MuseMulti mengecek repo GitHub publik saat app dibuka dan tiap 12 jam, mengunduh dan memverifikasi SHA-256 rilis yang lebih baru di latar belakang, lalu memasang dan restart hanya saat tidak ada tugas atau generate yang berjalan — selama ada kerjaan dia menunggu, tidak pernah memotong. Ada pemberitahuan sebelum restart dan changelog sesudahnya; saklar di Pengaturan mematikannya jadi manual sepenuhnya. Token tidak diperlukan lagi. Sesi, karyawan, tugas, tunnel, key, dan config VPN tetap terbawa; v3.2.3 ini sendiri dipasang manual sekali terakhir (tombol unduh di Pengaturan atau extract), update otomatis untuk versi sesudahnya. Updater upstream Muse4AI tetap mati."
+    }
+  ]
+},
+{
   "version": "3.2.2",
   "date": "2026-12-31",
   "bytes": null,

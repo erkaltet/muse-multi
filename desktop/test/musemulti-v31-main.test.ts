@@ -267,21 +267,24 @@ describe("encrypted backup", () => {
 
 // ------------------------------------------------------------------ private update
 
-describe("private repo update check", () => {
+describe("repo update check (public since v3.2.3)", () => {
   const fakeVault = () => {
     const m = new Map<string, string>();
     return { m, get: (k: string) => m.get(k) ?? null, set: (k: string, v: string) => void m.set(k, v), delete: (k: string) => void m.delete(k) };
   };
-  it("without a token: clear needs_token, no fetch", async () => {
-    let calls = 0;
-    const svc = new PrivateUpdateService(fakeVault(), "3.0.0", async () => {
-      calls++;
-      throw new Error("must not fetch");
+  it("v3.2.3: without a token the public check works and sends no Authorization", async () => {
+    const seen: { auth?: string }[] = [];
+    const svc = new PrivateUpdateService(fakeVault(), "3.0.0", async (_url, init) => {
+      seen.push({ auth: init.headers.Authorization });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ tag_name: "v3.1.0", html_url: "https://github.com/erkaltet/muse-multi/releases/tag/v3.1.0", assets: [] }),
+      };
     });
     const r = await svc.check();
-    expect(r).toMatchObject({ status: "needs_token", current: "3.0.0", latest: null, updateAvailable: false, hasToken: false });
-    expect(r.message).toContain("perlu token");
-    expect(calls).toBe(0);
+    expect(r).toMatchObject({ status: "ok", current: "3.0.0", latest: "3.1.0", updateAvailable: true, hasToken: false });
+    expect(seen).toEqual([{ auth: undefined }]);
   });
   it("with a token: compares versions and picks the installer asset; token never in the result", async () => {
     const vault = fakeVault();
@@ -306,11 +309,15 @@ describe("private repo update check", () => {
     expect(JSON.stringify(r)).not.toContain("ghp_rahasia");
     expect(svc.setToken(null)).toEqual({ hasToken: false });
   });
-  it("a token without access (404 on a private repo) is needs_token, not a raw error", async () => {
+  it("v3.2.3: a rejected saved token retries without it instead of failing", async () => {
     const vault = fakeVault();
     vault.set("githubUpdateToken", "ghp_salah");
-    const svc = new PrivateUpdateService(vault, "3.1.0", async () => ({ ok: false, status: 404, json: async () => ({}) }));
-    expect(await svc.check()).toMatchObject({ status: "needs_token", hasToken: true, updateAvailable: false });
+    const svc = new PrivateUpdateService(vault, "3.1.0", async (_url, init) =>
+      init.headers.Authorization
+        ? { ok: false, status: 404, json: async () => ({}) }
+        : { ok: true, status: 200, json: async () => ({ tag_name: "v3.2.0", html_url: "https://github.com/erkaltet/muse-multi/releases/tag/v3.2.0", assets: [] }) },
+    );
+    expect(await svc.check()).toMatchObject({ status: "ok", latest: "3.2.0", hasToken: true, updateAvailable: true });
   });
   it("tag parsing and same-version comparison", () => {
     expect(normalizeReleaseTag("v3.1")).toBe("3.1.0");

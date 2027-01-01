@@ -72,13 +72,24 @@ export function isSharedVpnProxy(p: ShareProxy): boolean {
 }
 
 /**
- * MuseMulti v3.2.1 — what “Thêm tài khoản” may offer: only the shared VPN, and only while it is healthy.
- * It stays listed when another account already uses it, so sharing is the user's explicit click (R143);
- * an unhealthy shared VPN, the direct entry and legacy per-account proxies are never offered, because a new
- * account must start behind the same fail-closed exit-country gate as every other account.
+ * MuseMulti v3.2.1 — what “Thêm tài khoản” may offer: only the shared VPN. It stays listed when another
+ * account already uses it, so sharing is the user's explicit click (R143); the direct entry and legacy
+ * per-account proxies are never offered, because a new account must start behind the same fail-closed
+ * exit-country gate as every other account. v3.2.3: the shared VPN stays listed even while it is not
+ * healthy yet — hiding it left Continue grey with no explanation (the Muse2 block); the dialog shows the
+ * reason instead and lights Continue up once the VPN is green (see addAccountContinueReady).
  */
 export function addAccountProxyChoices<P extends ShareProxy, A extends ShareAccount>(proxies: readonly P[], accounts: readonly A[]): ProxyChoice<P, A>[] {
-  return proxyChoices(proxies.filter(isSharedVpnProxy), accounts, { healthyOnly: true });
+  return proxyChoices(proxies.filter(isSharedVpnProxy), accounts);
+}
+
+/**
+ * MuseMulti v3.2.3 — may “Thêm tài khoản” continue on this shared-VPN choice? Only once the VPN is green:
+ * either the proxy record itself is healthy, or the live VPN status says green (the record can lag one
+ * snapshot behind the tunnel, which is exactly how Muse2 got blocked while Muse1 already showed green).
+ */
+export function addAccountContinueReady(proxy: ShareProxy | null | undefined, vpnGreen: boolean): boolean {
+  return !!proxy && (proxy.health === "healthy" || vpnGreen);
 }
 
 /** Proxies with at least one account (the “assigned” count of the proxy table). */

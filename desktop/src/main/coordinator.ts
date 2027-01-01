@@ -2313,13 +2313,20 @@ export class Coordinator {
     let p = this.repo.listProxies().find((x) => x.scheme === "socks5" && x.host === "127.0.0.1" && x.port === 40001);
     if (!p) {
       p = this.repo.insertProxy({ label: "VPN chung (WARP)", scheme: "socks5", host: "127.0.0.1", port: 40001, secretRef: null, now: this.now() });
+      // v3.2.3: the renderer only shows main-process data — a record it never hears about cannot be
+      // picked in “Thêm tài khoản”, so insert and every health flip below emit like testProxy does.
+      this.d.emit("proxy", p);
     }
     const healthy = !this.d.vpnOn || this.d.vpnOn();
     if ((p.health === "healthy") !== healthy) {
       p = this.repo.updateProxy(p.id, { health: healthy ? "healthy" : "failed", lastTestedAt: this.now(), lastError: healthy ? null : "VPN chung chưa được xác minh" });
+      this.d.emit("proxy", p);
     }
     for (const a of this.repo.listAccounts()) {
-      if (a.proxyId !== p.id) this.repo.updateAccount(a.id, { proxyId: p.id });
+      if (a.proxyId !== p.id) {
+        this.repo.updateAccount(a.id, { proxyId: p.id });
+        this.emitAccount(a.id);
+      }
     }
     return p;
   }

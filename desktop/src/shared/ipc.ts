@@ -178,7 +178,7 @@ export const COMMANDS = {
   "library.get": z.object({ assetId: id }),
 
   "settings.set": z.object({
-    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "closeToTray", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "vpnCountry", "overloadRetryMax", "overloadRetryDelaySec"]),
+    key: z.enum(["perAccountConcurrency", "globalConcurrency", "preSubmitRetries", "notifications", "launchAtLogin", "displayMode", "onboardingStep", "riskAccepted", "lastRoute", "closeToTrayExplained", "closeToTray", "extendMaxSteps", "bridgeHttpEnabled", "concurrencyUiPages", "language", "updateCheck", "autoApproveGlobal", "autoApproveOff", "hideEmail", "theme", "vpnCountry", "autoUpdate", "overloadRetryMax", "overloadRetryDelaySec"]),
     value: z.union([z.number(), z.boolean(), z.string().max(4000)]),
   }),
   "settings.pickLibraryDir": z.object({}),
@@ -204,13 +204,16 @@ export const COMMANDS = {
   "update.rollback": z.object({ force: z.boolean().optional() }),
   "update.dismissJustUpdated": z.object({}),
   "update.openPage": z.object({}),
-  // MuseMulti v3.1 — manual check of the private erkaltet/muse-multi repo (token in vault, never auto-install),
-  // one-click passphrase-encrypted backup/restore, and the ruler activity log. Passphrase/token travel only
-  // over this IPC from the Settings inputs; main never logs them.
+  // MuseMulti v3.1 — manual check of the erkaltet/muse-multi repo, one-click passphrase-encrypted
+  // backup/restore, and the ruler activity log. Passphrase/token travel only over this IPC from the
+  // Settings inputs; main never logs them. v3.2.3: the repo is public (token optional) and update is
+  // automatic by default; these commands are the manual path + the automatic status for Settings.
   "update.checkPrivate": z.object({}),
-  // MuseMulti v3.2.2 — the user's own click downloads + checksum-verifies + installs the private release.
+  // MuseMulti v3.2.2 — the user's own click downloads + checksum-verifies + installs the release.
   "update.installPrivate": z.object({}),
   "update.setToken": z.object({ token: z.string().max(512).nullable() }),
+  "update.autoStatus": z.object({}),
+  "update.dismissAutoJustUpdated": z.object({}),
   "backup.export": z.object({ passphrase: z.string().min(1).max(256) }),
   "backup.restore": z.object({ passphrase: z.string().min(1).max(256) }),
   "activity.log": z.object({ limit: z.number().int().min(1).max(200).optional() }),
@@ -347,6 +350,7 @@ export const SETTINGS_VALIDATORS: Record<string, z.ZodTypeAny> = {
   hideEmail: z.boolean(),
   theme: z.enum(["succubus", "light", "black", "system"]),
   vpnCountry: z.enum(["JP", "SG"]),
+  autoUpdate: z.boolean(),
   overloadRetryMax: z.number().int().min(0).max(50),
   overloadRetryDelaySec: z.number().int().min(10).max(3600),
 };

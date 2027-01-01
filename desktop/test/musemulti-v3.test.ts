@@ -95,13 +95,14 @@ describe("shared VPN — coordinator", () => {
     expect(h.repo.getAccount(c.id)!.proxyId).toBe(shared.id);
   });
 
-  it("settings default: auto-approve ON, hide-email off, upstream update check off", () => {
+  it("settings default: auto-approve ON, hide-email off, upstream update check off, auto-update ON (v3.2.3)", () => {
     h = makeHarness();
     const s = h.coord.settings();
     expect(s.autoApproveGlobal).toBe(true);
     expect(s.autoApproveOff).toBe("");
     expect(s.hideEmail).toBe(false);
     expect(s.updateCheck).toBe(false);
+    expect(s.autoUpdate).toBe(true);
     expect(s.apiEnabled).toBe(false);
   });
 });

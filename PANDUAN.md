@@ -15,6 +15,10 @@ ditambah punya kita:
 - Hide-email (blur email di halaman Muse), export CSV akun.
 - **Bahasa Indonesia** jadi bahasa utama antarmuka (ganti di pemilih bahasa bila mau).
 - **Tema**: Gelap Succubus (bawaan), Terang, atau Ikut Windows — pilih di Pengaturan.
+- **Update otomatis** (default nyala, saklar di Pengaturan › Tentang): cek rilis repo publik saat
+  app dibuka dan tiap 12 jam, unduh + verifikasi SHA-256 di latar belakang, pasang + restart hanya
+  saat tidak ada tugas berjalan; ada pemberitahuan sebelum restart dan changelog sesudahnya.
+  Token GitHub tidak diperlukan. Mati = manual sepenuhnya (tombol cek/unduh tetap ada).
 - Updater upstream dimatikan: app ini tidak akan tertimpa update Muse4AI.
 - API/tunnel remote default mati sampai kamu menyalakannya di Settings › API & agent.
 

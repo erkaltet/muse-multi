@@ -75,6 +75,7 @@ export function defaultSettings(libraryDir: string): Settings {
     hideEmail: false,
     theme: "succubus",
     vpnCountry: "JP",
+    autoUpdate: true, // MuseMulti v3.2.3: automatic update on by default (Settings toggle turns it off)
     overloadRetryMax: 10,
     overloadRetryDelaySec: 120,
   };

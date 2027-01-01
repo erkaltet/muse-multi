@@ -633,14 +633,43 @@ interface PrivateUpdateResult {
   htmlUrl?: string;
 }
 
-/** Manual update check against the private GitHub repo (update.checkPrivate); the token is optional and write-only. */
+interface AutoUpdateStatusView {
+  enabled: boolean;
+  state: string;
+  current: string;
+  latest: string | null;
+  message: string | null;
+  checkedAt: number | null;
+  justUpdated: { from: string; to: string; notes: string | null } | null;
+}
+
+/**
+ * MuseMulti update (update.checkPrivate / installPrivate / autoStatus): the repo is public, so no token
+ * is required. Automatic update (default on) checks on open and every 12 hours, downloads + verifies in
+ * the background and installs only while no job runs; the manual check/install buttons always work.
+ */
 function PrivateUpdateCard() {
+  const settings = useUi((x) => x.snap?.settings);
   const [token, setToken] = useState("");
   const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<PrivateUpdateResult | null>(null);
   const [installing, setInstalling] = useState(false);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
+  const [auto, setAuto] = useState<AutoUpdateStatusView | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      const r = await act<AutoUpdateStatusView | null>("update.autoStatus");
+      if (live && r) setAuto(r);
+    };
+    void load();
+    const id = setInterval(() => void load(), 5000);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+  }, []);
   const saveToken = async () => {
     setSaving(true);
     const r = await act("update.setToken", { token });
@@ -661,11 +690,39 @@ function PrivateUpdateCard() {
     setInstalling(false);
     if (r !== undefined) setInstallMessage(r?.message ?? null);
   };
+  const dismissJustUpdated = async () => {
+    const r = await act<AutoUpdateStatusView | null>("update.dismissAutoJustUpdated");
+    if (r) setAuto(r);
+  };
   const available = !!(result?.available ?? result?.updateAvailable);
   const latest = result?.latestVersion ?? result?.version;
   const url = result?.url ?? result?.htmlUrl;
+  const autoOn = settings?.autoUpdate !== false;
   return (
-    <Card title={t("Kiểm tra cập nhật (kho riêng)")} sub={t("Kiểm tra bản mới trên kho GitHub riêng của MuseMulti. Token chỉ cần khi kho để riêng tư; token được lưu mã hoá và không hiện lại.")}>
+    <Card title={t("Cập nhật MuseMulti")} sub={t("Kho GitHub của MuseMulti đã công khai nên không cần token. Token tuỳ chọn vẫn được lưu mã hoá và không hiện lại.")}>
+      {auto?.justUpdated && (
+        <div className="flex flex-col gap-1.5 rounded-[12px] bg-accent-soft px-3 py-2.5" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-base font-medium text-ink">{t("Đã cập nhật từ {from} lên {version}", { from: auto.justUpdated.from, version: auto.justUpdated.to })}</p>
+            <Button size="sm" variant="ghost" onClick={() => void dismissJustUpdated()}>
+              {t("Đóng")}
+            </Button>
+          </div>
+          {auto.justUpdated.notes && (
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2" data-selectable>{auto.justUpdated.notes}</pre>
+          )}
+        </div>
+      )}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-ink">{t("Cập nhật tự động")}</p>
+          <p className="text-xs leading-relaxed text-ink-2">
+            {t("Kiểm tra khi mở app và mỗi 12 giờ, tải và kiểm SHA-256 ở nền, rồi chỉ cài và khởi động lại khi không có việc nào đang chạy. Tắt là quay về thủ công hoàn toàn.")}
+          </p>
+          {autoOn && auto?.message && <p className="mt-1 text-sm text-ink-2">{t(auto.message)}</p>}
+        </div>
+        <Switch label={t("Cập nhật tự động")} checked={autoOn} onChange={(v) => void setSetting("autoUpdate", v)} />
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <TextInput
           type="password"
@@ -708,7 +765,7 @@ function PrivateUpdateCard() {
               <Button variant="primary" loading={installing} onClick={() => void install()}>
                 {t("Tải xuống và cài đặt")}
               </Button>
-              <span className="text-sm text-ink-2">{t("Chỉ chạy saat bạn bấm; app tự khởi động lại sau khi cài.")}</span>
+              <span className="text-sm text-ink-2">{t("Cài thủ công ngay; app tự khởi động lại sau khi cài.")}</span>
             </div>
           )}
           {installMessage && <p className="text-base text-ink">{t(installMessage)}</p>}

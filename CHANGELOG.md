@@ -1,9 +1,14 @@
 # Changelog
 
-Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo privat:
+Semua perubahan MuseMulti, terbaru dulu. Unduhan dari rilis repo publik:
 [github.com/erkaltet/muse-multi/releases](https://github.com/erkaltet/muse-multi/releases).
 
 <!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->
+
+## 3.2.3 — 2027-01-02
+
+- Fixed adding a second account for real: the Add account dialog now always shows the shared-VPN choice, says clearly why Continue is waiting while the VPN is not green, and Continue lights up by itself once the VPN turns green — no need to close and reopen the dialog. VPN health changes now reach the interface immediately instead of leaving it with a stale status while the first account already showed green.
+- Automatic update, on by default: MuseMulti checks the public GitHub repo when the app opens and every 12 hours, downloads and SHA-256-verifies a newer release in the background, then installs and restarts only while no job or generation is running — while work runs it waits, never interrupts. You get a notice before the restart and the changelog after it; the Settings toggle turns it fully manual again. No token is needed any more. Sessions, employees, tasks, tunnel, keys and VPN config carry over; this 3.2.3 itself is installed manually one last time (Settings download button or extract), automatic update serves later versions. The upstream Muse4AI updater stays off.
 
 ## 3.2.2 — 2026-12-31
 
